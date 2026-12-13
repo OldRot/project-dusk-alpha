@@ -252,9 +252,11 @@ namespace DuskEditor.Debug
                 FindUrbanChunk(generator, out int cx, out int cz);
                 int count = DuskCityBuilder.Build(root.transform, generator, cx, cz, null, null);
                 Assert.That(count, Is.GreaterThan(0));
-                Assert.That(root.GetComponentsInChildren<MeshFilter>(true).Length, Is.EqualTo(2),
-                    "Procedural city must keep its combined building and street meshes.");
-                Assert.That(root.GetComponentsInChildren<MeshRenderer>(true).Length, Is.EqualTo(2));
+                // 2026-12-13: street walls/poles/wires mesh added as a third
+                // combined mesh alongside building visuals and streets.
+                Assert.That(root.GetComponentsInChildren<MeshFilter>(true).Length, Is.EqualTo(3),
+                    "Procedural city must keep its combined building, street and prop meshes.");
+                Assert.That(root.GetComponentsInChildren<MeshRenderer>(true).Length, Is.EqualTo(3));
                 Assert.That(root.GetComponentsInChildren<MeshCollider>(true).Length, Is.EqualTo(1));
             }
             finally

@@ -98,7 +98,7 @@ namespace DuskInfrastructure.Runtime
             Vector2 cityCenter = FindNearestCityCenter();
             if (playerTransform == null) { Debug.LogError("[DuskNext CityShot] Player missing"); yield break; }
             DuskCityLayout.TryGetDistrict(worldSeed, cityCenter.x, cityCenter.y, out DuskCityDistrict district);
-            Vector2 streetPoint = DuskCityLayout.LocalToWorld(district, new Vector2(0f, -8f));
+            Vector2 streetPoint = DuskCityLayout.LocalToWorld(district, new Vector2(0f, -20f));
             playerTransform.position = new Vector3(streetPoint.x, generator.Height(streetPoint.x, streetPoint.y) + 1.2f, streetPoint.y);
             // Face the district center so buildings flank the street in frame.
             Vector2 toCenter = district.Center - streetPoint;

@@ -35,6 +35,12 @@ namespace DuskFeatures.World
             var paint = new List<int>();
             var verticalDashes = new HashSet<Vector4>();
             var horizontalDashes = new HashSet<Vector4>();
+            // Props (stone walls, utility poles, sagging wires) in chunk-local space.
+            var propVertices = new List<Vector3>();
+            var propUv = new List<Vector2>();
+            var wallTris = new List<int>();
+            var poleTris = new List<int>();
+            var polesByColumn = new Dictionary<int, List<Vector3>>();
             Vector3 parentPosition = parent.position;
             for (int z = 0; z < cells; z++)
             {
@@ -64,8 +70,89 @@ namespace DuskFeatures.World
 
                     AddLaneDashes(vertices, uv, paint, generator, parentPosition,
                         worldX + CellSize * .5f, worldZ + CellSize * .5f, verticalDashes, horizontalDashes);
+
+                    // Stone frontage walls along street edges (gaps at driveways).
+                    int cellHash = (int)(((uint)((chunkX * 64 + x) * 73856093) ^ (uint)((chunkZ * 64 + z) * 19349663)) & 7u);
+                    if (west && cellHash != 0)
+                    {
+                        float gy = generator.Height(worldX + .2f, worldZ + CellSize * .5f);
+                        AddPropBox(propVertices, propUv, wallTris, parentPosition,
+                            new Vector3(worldX + .18f, gy + .45f, worldZ + CellSize * .5f),
+                            new Vector3(.36f, .9f, CellSize));
+                    }
+                    if (east && cellHash != 3)
+                    {
+                        float gy = generator.Height(worldX + CellSize - .2f, worldZ + CellSize * .5f);
+                        AddPropBox(propVertices, propUv, wallTris, parentPosition,
+                            new Vector3(worldX + CellSize - .18f, gy + .45f, worldZ + CellSize * .5f),
+                            new Vector3(.36f, .9f, CellSize));
+                    }
+
+                    // Utility poles along vertical streets (east edge, every 8 cells).
+                    if (east && z % 8 == 0 && road[x + 1, z + 2])
+                    {
+                        float px = worldX + CellSize - .35f;
+                        float pz = worldZ + CellSize * .5f;
+                        float gy = generator.Height(px, pz);
+                        AddPropBox(propVertices, propUv, poleTris, parentPosition,
+                            new Vector3(px, gy + 3.2f, pz), new Vector3(.17f, 6.4f, .17f));
+                        AddPropBox(propVertices, propUv, poleTris, parentPosition,
+                            new Vector3(px, gy + 6.05f, pz), new Vector3(1.5f, .12f, .12f));
+                        if (!polesByColumn.TryGetValue(x, out List<Vector3> column))
+                        {
+                            column = new List<Vector3>();
+                            polesByColumn[x] = column;
+                        }
+                        column.Add(new Vector3(px, gy + 6.05f, pz));
+                    }
                 }
             }
+            // Sagging wires between consecutive poles in the same column.
+            foreach (KeyValuePair<int, List<Vector3>> pair in polesByColumn)
+            {
+                List<Vector3> tops = pair.Value;
+                for (int i = 0; i + 1 < tops.Count; i++)
+                {
+                    foreach (float offsetX in new[] { -.65f, .65f })
+                    {
+                        Vector3 a = tops[i] + new Vector3(offsetX, 0f, 0f);
+                        Vector3 b = tops[i + 1] + new Vector3(offsetX, 0f, 0f);
+                        Vector3 prev = a;
+                        for (int s = 1; s <= 6; s++)
+                        {
+                            float t = s / 6f;
+                            Vector3 p = Vector3.Lerp(a, b, t);
+                            p.y -= Mathf.Sin(t * Mathf.PI) * .55f;
+                            AddBeam(propVertices, propUv, poleTris, parentPosition, prev, p, .035f);
+                            prev = p;
+                        }
+                    }
+                }
+            }
+
+            if (propVertices.Count > 0)
+            {
+                var propObject = new GameObject("Street Walls and Poles");
+                propObject.transform.SetParent(parent, false);
+                var propMesh = new Mesh { name = $"Street Props {chunkX},{chunkZ}" };
+                if (propVertices.Count > 65535) propMesh.indexFormat = IndexFormat.UInt32;
+                propMesh.SetVertices(propVertices);
+                propMesh.SetUVs(0, propUv);
+                propMesh.subMeshCount = 2;
+                propMesh.SetTriangles(wallTris, 0);
+                propMesh.SetTriangles(poleTris, 1);
+                propMesh.RecalculateNormals();
+                propMesh.RecalculateBounds();
+                propObject.AddComponent<MeshFilter>().sharedMesh = propMesh;
+                MeshRenderer propRenderer = propObject.AddComponent<MeshRenderer>();
+                propRenderer.sharedMaterials = new[]
+                {
+                    LoadMaterial("Stone", new Color(.36f, .33f, .28f)),
+                    LoadMaterial("Bark", new Color(.16f, .11f, .07f))
+                };
+                propRenderer.receiveShadows = true;
+            }
+
             if (asphalt.Count == 0) return null;
 
             var streetObject = new GameObject("City Streets");
@@ -190,6 +277,72 @@ namespace DuskFeatures.World
             }
             triangles.Add(start); triangles.Add(start + 2); triangles.Add(start + 1);
             triangles.Add(start); triangles.Add(start + 3); triangles.Add(start + 2);
+        }
+
+        // Axis-aligned box in chunk-local space (outward winding).
+        private static void AddPropBox(List<Vector3> vertices, List<Vector2> uv, List<int> triangles,
+            Vector3 parentPosition, Vector3 centerWorld, Vector3 size)
+        {
+            Vector3 half = size * .5f;
+            int start = vertices.Count;
+            Vector3[] corners =
+            {
+                centerWorld + new Vector3(-half.x, -half.y, -half.z),
+                centerWorld + new Vector3(half.x, -half.y, -half.z),
+                centerWorld + new Vector3(half.x, -half.y, half.z),
+                centerWorld + new Vector3(-half.x, -half.y, half.z),
+                centerWorld + new Vector3(-half.x, half.y, -half.z),
+                centerWorld + new Vector3(half.x, half.y, -half.z),
+                centerWorld + new Vector3(half.x, half.y, half.z),
+                centerWorld + new Vector3(-half.x, half.y, half.z)
+            };
+            for (int i = 0; i < corners.Length; i++)
+            {
+                vertices.Add(corners[i] - parentPosition);
+                uv.Add(new Vector2(corners[i].x, corners[i].z));
+            }
+            int[] tris =
+            {
+                0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6,
+                0, 5, 1, 0, 4, 5, 1, 6, 2, 1, 5, 6,
+                2, 7, 3, 2, 6, 7, 3, 4, 0, 3, 7, 4
+            };
+            for (int i = 0; i < tris.Length; i++) triangles.Add(start + tris[i]);
+        }
+
+        // Square-section beam between two world points (wire segments).
+        private static void AddBeam(List<Vector3> vertices, List<Vector2> uv, List<int> triangles,
+            Vector3 parentPosition, Vector3 aWorld, Vector3 bWorld, float thickness)
+        {
+            Vector3 axis = bWorld - aWorld;
+            if (axis.sqrMagnitude < 1e-6f) return;
+            Vector3 forward = axis.normalized;
+            Vector3 right = Vector3.Cross(forward, Vector3.up);
+            if (right.sqrMagnitude < 1e-6f) right = Vector3.right;
+            right.Normalize();
+            Vector3 up = Vector3.Cross(right, forward).normalized;
+            float h = thickness * .5f;
+            int start = vertices.Count;
+            Vector3[] offsets =
+            {
+                -right * h - up * h, right * h - up * h, right * h + up * h, -right * h + up * h
+            };
+            for (int i = 0; i < 4; i++)
+            {
+                vertices.Add(aWorld + offsets[i] - parentPosition);
+                uv.Add(new Vector2(aWorld.x, aWorld.z));
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                vertices.Add(bWorld + offsets[i] - parentPosition);
+                uv.Add(new Vector2(bWorld.x, bWorld.z));
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                int n = (i + 1) % 4;
+                triangles.Add(start + i); triangles.Add(start + 4 + i); triangles.Add(start + 4 + n);
+                triangles.Add(start + i); triangles.Add(start + 4 + n); triangles.Add(start + n);
+            }
         }
 
         private static Material LoadMaterial(string resourceName, Color fallbackColor)
