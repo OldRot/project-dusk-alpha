@@ -79,9 +79,9 @@ namespace DuskPresentation
 
             float daylight = Mathf.Clamp01(Mathf.InverseLerp(-8f, 24f, solar.elevationDegrees));
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Color.Lerp(new Color(.24f, .29f, .38f), new Color(.62f, .68f, .74f), daylight);
-            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.20f, .23f, .30f), new Color(.46f, .48f, .46f), daylight);
-            RenderSettings.ambientGroundColor = Color.Lerp(new Color(.13f, .14f, .17f), new Color(.32f, .28f, .20f), daylight);
+            RenderSettings.ambientSkyColor = Color.Lerp(new Color(.26f, .31f, .40f), new Color(.68f, .73f, .78f), daylight);
+            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.22f, .25f, .32f), new Color(.52f, .52f, .48f), daylight);
+            RenderSettings.ambientGroundColor = Color.Lerp(new Color(.15f, .16f, .19f), new Color(.36f, .31f, .22f), daylight);
             RenderSettings.reflectionIntensity = Mathf.Lerp(.2f, .4f, daylight);
         }
 

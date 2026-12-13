@@ -175,7 +175,13 @@ namespace DuskFeatures.World
                 float y = ground + floorHeight * (row + .72f);
                 AddWindowBand(visuals, new Vector3(local.x, y, local.y), width, depth, rotation, plotHash, row);
             }
-            AddBox(visuals, new Vector3(local.x, ground + 1.15f, local.y), new Vector3(1.8f, 2.3f, .14f), rotation + Mathf.PI * .5f, new Color(.08f, .07f, .065f));
+            // Door on the front face (+ porch roof above it).
+            Vector3 doorCenter = RotateOffset(new Vector3(local.x, ground + 1.15f, local.y),
+                new Vector3(0f, 0f, -depth * .5f - .04f), rotation);
+            AddBox(visuals, doorCenter, new Vector3(1.8f, 2.3f, .14f), rotation, new Color(.16f, .10f, .06f));
+            Vector3 porchBase = RotateOffset(new Vector3(local.x, ground + 2.35f, local.y),
+                new Vector3(0f, 0f, -depth * .5f - .55f), rotation);
+            AddGableRoof(visuals, porchBase, 2.6f, 1.3f, .55f, rotation + Mathf.PI * .5f, roof);
             return true;
         }
 
@@ -220,12 +226,12 @@ namespace DuskFeatures.World
         {
             Color[] palette =
             {
-                new Color(.36f, .29f, .24f), new Color(.28f, .30f, .29f),
-                new Color(.42f, .34f, .25f), new Color(.31f, .25f, .23f),
-                new Color(.34f, .33f, .28f)
+                new Color(.48f, .40f, .32f), new Color(.42f, .40f, .36f),
+                new Color(.52f, .44f, .33f), new Color(.45f, .37f, .30f),
+                new Color(.50f, .46f, .38f)
             };
             Color color = palette[Mathf.Clamp((int)(Hash01(plotHash, 7u) * palette.Length), 0, palette.Length - 1)];
-            color *= 2.15f;
+            color *= 1.9f;
             return Color.Lerp(color, new Color(.56f, .52f, .46f), centerFactor * .18f);
         }
 
