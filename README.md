@@ -64,5 +64,13 @@ Proje kökü ayrıca `nine-tailed-fox-archive` (web arşivi), `nine-tailed-fox-p
 
 - `main`: yalnızca doğrulama kapılarından (derleme + EditMode + PlayMode) geçmiş durumları tutar.
 - Kısa ömürlü feature branch'leri `feature/<konu>` adıyla açılır; Unity batch koşuları aynı anda tek branch üzerinde yapılır.
-- İlk baseline etiketi: `v0.1-baseline` (13 Ara 2026) — yalnızca aktif kaynak ağacı (~11 MB, Mirror DLL'leri dahil); ağır asset'ler (`DuskNext/Resources`, FPS paketi modelleri/dokuları, `Scenes` çöp verisi) LFS/harici kararına kadar repo dışındadır.
+- İlk baseline etiketi: `v0.1-baseline` (13 Ara 2026, kod commit'i `ab44cac`) — yalnızca aktif kaynak ağacı (~11 MB, Mirror DLL'leri dahil, LFS'siz); ağır asset'ler (`DuskNext/Resources`, FPS paketi modelleri/dokuları, `Scenes` çöp verisi) LFS/harici kararına kadar repo dışındadır.
+
+## Yol haritası
+
+Bu repo aynı zamanda geliştirme yol haritasını barındırır:
+
+- Güncel yol haritası (v2): [`docs/ROADMAP.md`](docs/ROADMAP.md) — Faz 0 tamamlandı (yerel commit + merge), DG-1 push kararı verildi ve kod bu repoya birleştirildi; sıradaki: Faz 1 determinizm.
+- Tamamlanmış planlar: [`plans/completed/`](plans/completed/) (kapsam + AAA paketleri, 12 Ara 2026)
+- Not: DLL'ler Git LFS yerine düz git nesnesi olarak tutulur (`.gitattributes` içindeki Faz 0 notuna bakın); LFS yalnızca ~50 MB üzeri tek dosyalarda yeniden değerlendirilir.
 - GitHub'a push ve büyük asset aktarımı her zaman ayrıca sorulur (roadmap DG kapıları).
