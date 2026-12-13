@@ -112,7 +112,7 @@ namespace DuskInfrastructure.Runtime
 
         private void Awake()
         {
-            Instance = this; ActiveSeed = worldSeed; Clock = DuskGameClock.Start(1, 1080f);
+            Instance = this; ActiveSeed = worldSeed; Clock = DuskGameClock.Start(1, 1020f); // 17:00 golden-hour opening
             if (GetComponent<DuskPresentation.Menus.DuskAdminWorldMenu>() == null)
                 gameObject.AddComponent<DuskPresentation.Menus.DuskAdminWorldMenu>();
             if (GetComponent<DuskPresentation.Menus.DuskNextInventoryPanel>() == null)

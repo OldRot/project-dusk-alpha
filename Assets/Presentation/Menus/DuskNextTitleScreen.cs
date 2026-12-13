@@ -884,7 +884,7 @@ namespace DuskPresentation.Menus
 
                     // pale moon
                     float moon = Mathf.Exp(-((u - .78f) * (u - .78f) * 18f + (v - .72f) * (v - .72f) * 34f));
-                    c = Color.Lerp(c, new Color(.82f, .82f, .80f, 1f), moon * .30f);
+                    c = Color.Lerp(c, new Color(.82f, .82f, .80f, 1f), moon * .20f);
 
                     // distant hills (dark silhouettes against the amber glow)
                     float hill = .16f + Mathf.PerlinNoise(u * 2.2f, 0.4f) * .09f + Mathf.PerlinNoise(u * 7.5f, 1.9f) * .02f;
@@ -893,6 +893,66 @@ namespace DuskPresentation.Menus
                         float depth = Mathf.InverseLerp(hill, 0f, v);
                         Color hillColor = Color.Lerp(new Color(.10f, .07f, .06f, 1f), new Color(.02f, .015f, .015f, 1f), depth);
                         c = Color.Lerp(c, hillColor, .95f);
+                    }
+
+                    // village silhouette row along the horizon (houses, roofs, lit windows)
+                    {
+                        float houseT = u * 7f;
+                        int houseIndex = Mathf.FloorToInt(houseT);
+                        float houseFrac = houseT - houseIndex;
+                        float houseHash = houseIndex * .6180339887f % 1f;
+                        float houseLeft = houseIndex / 7f + .012f;
+                        float houseRight = (houseIndex + 1) / 7f - .012f;
+                        float wallTop = .27f + houseHash * .055f;
+                        float roofPeak = wallTop + .045f + houseHash * .025f;
+                        float roofLine = Mathf.Lerp(wallTop, roofPeak, 1f - Mathf.Abs(houseFrac * 2f - 1f));
+                        if (u > houseLeft && u < houseRight && v > .10f)
+                        {
+                            if (v < wallTop)
+                            {
+                                c = Color.Lerp(c, new Color(.16f, .11f, .085f, 1f), .94f);
+                                float winX = (houseFrac * 3f) % 1f;
+                                float winY = (v * 13f) % 1f;
+                                if (winX > .58f && winY > .55f)
+                                {
+                                    bool lit = ((houseIndex * 7 + Mathf.FloorToInt(houseFrac * 3f) * 3 + Mathf.FloorToInt(v * 13f)) % 3) == 0;
+                                    c = lit ? new Color(1f, .74f, .38f, 1f) : new Color(.05f, .06f, .07f, 1f);
+                                }
+                            }
+                            else if (v < roofLine)
+                            {
+                                c = Color.Lerp(c, new Color(.07f, .05f, .045f, 1f), .95f);
+                            }
+                        }
+                        // poplar silhouettes
+                        foreach (float px in new[] { .07f, .24f, .52f, .86f })
+                        {
+                            float halfWidth = .007f * (1f - v * .45f);
+                            if (Mathf.Abs(u - px) < halfWidth && v > .16f && v < .52f)
+                            {
+                                c = Color.Lerp(c, new Color(.02f, .03f, .02f, 1f), .94f);
+                            }
+                        }
+                        // utility poles + sagging wire
+                        foreach (float px in new[] { .33f, .63f })
+                        {
+                            if (Mathf.Abs(u - px) < .0022f && v > .10f && v < .36f)
+                            {
+                                c = new Color(.05f, .04f, .035f, 1f);
+                            }
+                            if (v > .335f && v < .35f && Mathf.Abs(u - px) < .022f)
+                            {
+                                c = new Color(.05f, .04f, .035f, 1f);
+                            }
+                        }
+                        if (u > .335f && u < .625f)
+                        {
+                            float wireY = .345f - Mathf.Sin((u - .335f) / .29f * Mathf.PI) * .04f;
+                            if (Mathf.Abs(v - wireY) < .0012f)
+                            {
+                                c = new Color(.04f, .035f, .03f, 1f);
+                            }
+                        }
                     }
 
                     // subtle grain

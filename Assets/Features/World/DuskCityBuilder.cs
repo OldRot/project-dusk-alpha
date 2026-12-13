@@ -162,6 +162,11 @@ namespace DuskFeatures.World
             float roofHeight = Mathf.Clamp(depth * .38f, 1.2f, 2.8f);
             AddGableRoof(visuals, new Vector3(local.x, ground + foundationHeight + height, local.y),
                 width + .7f, depth + .7f, roofHeight, rotation, roof);
+            // chimney on the ridge (offset along local x)
+            Vector2 chimneyLocal = new Vector2(local.x + Mathf.Cos(rotation) * width * .26f,
+                local.y + Mathf.Sin(rotation) * width * .26f);
+            AddBox(visuals, new Vector3(chimneyLocal.x, ground + foundationHeight + height + roofHeight * .72f, chimneyLocal.y),
+                new Vector3(.55f, 1.5f, .55f), rotation, new Color(.32f, .26f, .22f));
             // Window bands are deliberately visual-only. The collision shell has
             // no openings, therefore a player cannot enter a building.
             int windowRows = Mathf.Max(1, Mathf.RoundToInt(floors - 1f));
@@ -188,6 +193,10 @@ namespace DuskFeatures.World
                 float x = i * width * .27f;
                 AddBox(buffer, RotateOffset(center, new Vector3(x, 0f, frontZ), rotation), new Vector3(width * .17f, bandHeight, .08f), rotation, glass);
                 AddBox(buffer, RotateOffset(center, new Vector3(x, 0f, backZ), rotation), new Vector3(width * .17f, bandHeight, .08f), rotation, glass);
+                // shutters flanking front windows (reference-style timber shutters)
+                Color shutter = new Color(.13f, .17f, .22f);
+                AddBox(buffer, RotateOffset(center, new Vector3(x - width * .115f, 0f, frontZ), rotation), new Vector3(width * .045f, bandHeight, .06f), rotation, shutter);
+                AddBox(buffer, RotateOffset(center, new Vector3(x + width * .115f, 0f, frontZ), rotation), new Vector3(width * .045f, bandHeight, .06f), rotation, shutter);
             }
             for (int i = 0; i < 2; i++)
             {
