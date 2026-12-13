@@ -120,6 +120,8 @@ Kullanıcı kuralı: **GB'lık veya toplu indirme/yükleme gerektiren hiçbir ad
 | P3-001 | Spike: Vehicles/Building'in authoritative entegrasyon maliyetini çıkar (snapshot + persistence + yetki yüzeyi) | Karar notu: entegre / arşivle | M |
 
 **Spike sonucu (13 Ara 2026) — karar: arşivleme YOK, tam entegrasyon Faz 6'ya ertelendi.** Bulgular: (1) İki paralel araç sistemi var — legacy ağ bağlantılı `Vehicle` (SyncVar yakıt/perl, `[Command(requiresAuthority=false)]` CmdEnter/Flip/Exit — yetki boşluğu, herhangi bir istemci adına araç komutu gönderebilir) ve spawn-city'ye ait yerel `DuskDrivableVehicle` (MonoBehaviour, ağsız). (2) Building/Vehicles legacy `SaveManager` ile kalıcı (barikat/araç kayıtları) ama `_Core` snapshot + ağ protokolünde sıfır temsilci; çift persistence dünyası var. (3) Her iki sistem de aktif Features kodundan referanslı (FuelStation, PlayerVehicleInteraction, spawn-city builder, InventoryUI placer) — arşivlemek derlemeyi ve akışları bozar. **Borç kaydı (Faz 6 işi):** tek araç sisteminde birleştirme, host-otoriter sürüş/yakıt (istek-guard deseninde), `_Core` snapshot'a barikat/araç şeması. Ara adım olarak `Vehicle` komutlarına mesafe/sahip doğrulaması Faz 6 öncesi küçük güvenlik işi olarak planlandı.
+
+**Ara güvenlik düzeltmesi uygulandı (13 Ara 2026):** `Vehicle` invoker'larında gönderen-sahip eşleşmesi zorunlu (CmdEnter: istemci yalnızca kendi kimliğini oturtabilir + 6 m mesafe; CmdExit/CmdFlip: yalnızca mevcut sürücü) ve `UserCode_CmdEnter`'a savunma katmanı eklendi (koltuk boş + mesafe). Not: istemci tarafı sürüş fiziği hâlâ Faz 6 birleştirme borcudur.
 | P3-002a | Entegre edilirse: Vehicles → host-otoriter sürüş, snapshot senkronu | PlayMode LAN testi yeşil | L |
 | P3-002b | Entegre edilirse: Building → persistence şeması + placer/remover yetki kapısı | Save/load bütünlüğü + yetki testi | L |
 | P3-002c | Arşivlenirse: dosyalar `Legacy` olarak işaretlenir, aktif ağaçtan çıkarılır | Derleme yeşil, referans 0 | S |
@@ -131,6 +133,8 @@ Kullanıcı kuralı: **GB'lık veya toplu indirme/yükleme gerektiren hiçbir ad
 | ID | Görev | Kabul kriteri | Efor |
 |---|---|---|---|
 | P4-001 | Sorumluluk haritası (dispatch / snapshot / admin / intent / diagnostics) | Harita dokümante | S |
+
+**P4-001 tamam (13 Ara 2026):** [`docs/RUNTIME-MAP.md`](RUNTIME-MAP.md) — 9 küme, satır aralıkları ve stranglerfig çıkarma sırası (önce tanılama bloğu, sonra admin hava/zaman, sonra snapshot, en son dünya yükleme). P4-002 fırsatçı politika olarak sürüyor; bağımsız büyük refactor yapılmaz.
 | P4-002 | Her yeni özellik değişikliğinde ilgili Handle/Apply grubunu modüle taşı (stranglerfig) | Faz sonu `DuskNextRuntime` belirgin küçülmüş; testler yeşil | L (yayılmış) |
 
 ### Faz 5 — Doğrulama derinleştirme (P1-P2)
@@ -141,7 +145,7 @@ Kullanıcı kuralı: **GB'lık veya toplu indirme/yükleme gerektiren hiçbir ad
 | P5-002 | Fiziksel LAN soak: 2-4 makine, 30-60 dk, chunk/snapshot tutarlılığı, kötü istemci senaryoları (replay/payload/rate) | RISK-001 kapanır | M |
 | P5-003 | Minimum donanım profili + gerçek ölçümle bütçe kalibrasyonu (G7) | Profil tablosu; presence'de eşik revizyonu | M |
 
-**Durum (13 Ara 2026):** P5-001 tamam — `Tools/Verify-Project.ps1` (repoda izlenen tek Tools dosyası) EditMode+PlayMode'u koşup tek `summary-<stamp>.txt` üretir; doğrulandı: EditMode 109/109, PlayMode 31/31, overall PASS. P5-002 bekliyor (2. makine/donanım gerektirir — tek makinede yapılamaz). P5-003 bekliyor (gerçek donanım ölçümü gerekli; geliştirme makinesi: 16 GB RAM bilinen tek profil noktası, bütçe eşikleri kodda sabit).
+**Durum (13 Ara 2026):** P5-001 tamam — `Tools/Verify-Project.ps1` (repoda izlenen tek Tools dosyası) EditMode+PlayMode'u koşup tek `summary-<stamp>.txt` üretir; doğrulandı: EditMode 109/109, PlayMode 31/31, overall PASS. P5-002 bekliyor (2. makine/donanım gerektirir — tek makinede yapılamaz). P5-003 bekliyor (gerçek donanım ölçümü gerekli; geliştirme makinesi: 16 GB RAM bilinen tek profil noktası, bütçe eşikleri kodda sabit) — geçici profil ve ölçüm protokolü [`docs/HARDWARE-PROFILE.md`](HARDWARE-PROFILE.md) içinde dokümante edildi.
 
 ### Faz 6 — İçerik genişletme (P2, kapılardan sonra)
 

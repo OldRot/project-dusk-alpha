@@ -323,7 +323,12 @@ public class Vehicle : NetworkBehaviour
 		}
 		else
 		{
-			((Vehicle)obj).UserCode_CmdFlipUpright();
+			Vehicle vehicle = (Vehicle)obj;
+			// Authority: only the current driver may flip the vehicle (Faz 3).
+			if (senderConnection != null && senderConnection.identity != null && vehicle.driverNetId == senderConnection.identity.netId)
+			{
+				vehicle.UserCode_CmdFlipUpright();
+			}
 		}
 	}
 
@@ -352,12 +357,19 @@ public class Vehicle : NetworkBehaviour
 
 	protected void UserCode_CmdEnter__NetworkIdentity(NetworkIdentity playerIdentity)
 	{
-		if (driverNetId == 0 && !IsFlipped())
+		// Defense in depth (Faz 3 authority hardening): empty seat, sane range.
+		// Sender-ownership is additionally enforced in the invoker below.
+		if (playerIdentity == null || driverNetId != 0 || IsFlipped())
 		{
-			NetworkdriverNetId = playerIdentity.netId;
-			RpcSetDriver(playerIdentity);
-			base.netIdentity.AssignClientAuthority(playerIdentity.connectionToClient);
+			return;
 		}
+		if (Vector3.Distance(playerIdentity.transform.position, base.transform.position) > 6f)
+		{
+			return;
+		}
+		NetworkdriverNetId = playerIdentity.netId;
+		RpcSetDriver(playerIdentity);
+		base.netIdentity.AssignClientAuthority(playerIdentity.connectionToClient);
 	}
 
 	protected static void InvokeUserCode_CmdEnter__NetworkIdentity(NetworkBehaviour obj, NetworkReader reader, NetworkConnectionToClient senderConnection)
@@ -368,7 +380,18 @@ public class Vehicle : NetworkBehaviour
 		}
 		else
 		{
-			((Vehicle)obj).UserCode_CmdEnter__NetworkIdentity(reader.ReadNetworkIdentity());
+			NetworkIdentity playerIdentity = reader.ReadNetworkIdentity();
+			Vehicle vehicle = (Vehicle)obj;
+			// Authority: sender must own the player identity being seated (Faz 3).
+			if (playerIdentity == null || senderConnection == null || playerIdentity.connectionToClient != senderConnection)
+			{
+				return;
+			}
+			if (Vector3.Distance(playerIdentity.transform.position, vehicle.transform.position) > 6f)
+			{
+				return;
+			}
+			vehicle.UserCode_CmdEnter__NetworkIdentity(playerIdentity);
 		}
 	}
 
@@ -387,7 +410,12 @@ public class Vehicle : NetworkBehaviour
 		}
 		else
 		{
-			((Vehicle)obj).UserCode_CmdExit();
+			Vehicle vehicle = (Vehicle)obj;
+			// Authority: only the current driver may exit (Faz 3).
+			if (senderConnection != null && senderConnection.identity != null && vehicle.driverNetId == senderConnection.identity.netId)
+			{
+				vehicle.UserCode_CmdExit();
+			}
 		}
 	}
 
