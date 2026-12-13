@@ -24,7 +24,7 @@ görev bazlı kayıtları [`plans/completed/`](../plans/completed/) altında tut
 
 1. Standart bir baseline commit yoktur; working tree çok geniş staged/untracked durumda.
 2. Bazı authoritative-adjacent sistemlerde `UnityEngine.Random` kullanımı sürüyor (loot, zombie spawn/raid, rain, anomaly, durability).
-3. Build ayarlarında üç sahne etkin (iki `DuskNext.unity` + şablon `SampleScene`); giriş sahnesi belirsiz.
+3. Build girişi kodda net (`DuskNextSceneBuilder` üretilmiş `Assets/DuskNext/Scenes/DuskNext.unity` sahnesini kullanır) ancak `EditorBuildSettings` içinde üç sahne etkin (üretilmiş sahne + `Scenes/Main` kopyası + şablon `SampleScene`) ve iki `DuskNext.unity` kopyası çakışıyor; tek kaynak netleştirilmeli.
 4. `DuskNextRuntime.cs` (~117 KB) tek god-class halinde; orkestrasyon sorumlulukları bölünmedi.
 5. LAN otoritesi loopback/deterministik seam testleriyle doğrulandı; fiziksel çok-makine soak testi yapılmadı.
 6. Performans bütçeleri deterministik sayaçlarla tanımlı; gerçek donanımda kalibrasyon yapılmadı.
@@ -71,11 +71,11 @@ frame-rate bağımsız kararlar. Kozmetik efektlerde random serbesttir ama save'
 
 ## Faz 2 — Sahne ve build ayarı sadeleştirme (P1)
 
-**Hedef:** Tek giriş sahnesi, tek build girişi.
+**Hedef:** Tek giriş sahnesi, tek build girişi. Mevcut durum: `DuskNextSceneBuilder.ScenePath` üretilmiş `Assets/DuskNext/Scenes/DuskNext.unity` dosyasını build girişi yapar ve testler de bu sahneyi yükler; `EditorBuildSettings` ise üç sahneyi birden listeler. Sorun giriş sahnesinin belirsizliği değil, kopyaların ve ayarların çakışmasıdır.
 
 | ID | Görev | Kabul kriteri | Efor |
 |---|---|---|---|
-| P2-001 | Build Settings'teki sahneleri gözden geçir: aktif `Scenes/Main/DuskNext.unity` tek giriş; `SampleScene` ve ikinci `DuskNext.unity` build dışı | Build yalnızca giriş sahnesini içerir | S |
+| P2-001 | `EditorBuildSettings`'i builder'ın gerçek girişiyle hizala: üretilmiş `DuskNext/Scenes/DuskNext.unity` tek giriş; `SampleScene` ve `Scenes/Main` kopyası build listesinden çıkar (kopyanın rolü netleştirilir: kaynak mı, arşiv mi) | BuildSettings == builder girişi; build yalnızca giriş sahnesini içerir | S |
 | P2-002 | `Assets/InitTestScene*` ve test `_Recovery` sahneleri temizliği | Assets altında sahte sahne kalmaz | S |
 | P2-003 | Sahne/prefab üretimini tek builder'a bağla (mevcut `DuskNextSceneBuilder` akışı) | Manuel sahne düzenlemesi gerekmez | M |
 | P2-004 | PlayMode test sahnelerinin otomatik üretimi/temizliği | Test sonrası kirli sahne oluşmaz | S |
