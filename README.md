@@ -41,7 +41,7 @@ Son güncelleme: **13 Aralık 2026** · Yol haritası **v2** (proje denetimiyle 
 
 | Faz | Başlık | Durum | Öncelik |
 |---|---|---|---|
-| 0 | Repo temeli: ~2 MB aktif kodun ilk commit'i (push ayrı onayla) | ⬜ Bekliyor | P0 |
+| 0 | Repo temeli: ~2 MB aktif kodun ilk commit'i (push ayrı onayla) | ✅ Yerel tamam (commit `156da66d`, tag `v0.1-baseline`); push DG-1 bekliyor | P0 |
 | 1 | Determinizm migrasyonunun tamamlanması (9 dosyada 38 `UnityEngine.Random`) | ⬜ Bekliyor | P0 |
 | 2 | Sahne/asset stratejisi (386 MB sahne çöpü + 119 MB / 266 MB asset kararları) | ⬜ Bekliyor | P1 |
 | 3 | Entegrasyon borcu: Vehicles/Building bağlansın mı, arşivlensin mi? | ⬜ Bekliyor | P1 |

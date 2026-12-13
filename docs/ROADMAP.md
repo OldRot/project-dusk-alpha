@@ -65,9 +65,11 @@ Kullanıcı kuralı: **GB'lık veya toplu indirme/yükleme gerektiren hiçbir ad
 
 ## 3. Fazlar (v2)
 
-### Faz 0 — Repo temeli: kodun ilk commit'i (P0, yerel)
+### Faz 0 — Repo temeli: kodun ilk commit'i (P0, yerel) ✅ Tamamlandı (13 Ara 2026, push hariç)
 
 **Hedef:** ~2 MB'lık aktif kaynak ağacını ilk kez commit'le güvenceye almak. Push YOK (DG-1).
+
+**Uygulama kaydı:** Index yeceği alındı; `.gitignore` Faz 0'a göre genişletildi (yan projeler, `Scenes` çöpü, ağır asset ağaçları, Tools/test çıktıları). Eski 21.325 kayıtlı staged anlık görüntü dosyalar silinmeden index'ten düşürüldü. İlk commit: `156da66d` — 779 dosya, 11,47 MB (Mirror DLL'leri ~8 MB dahil; `BouncyCastle` 6,5 MB en büyük dosya). Tag: `v0.1-baseline`. Working tree temiz. **Kalan tek madde: DG-1 push kararı** (bkz. §2) — kod deposunun GitHub'a ilk gönderimi ayrıca onay talep eder. Not: yerel `.git` klasörü eski orphan nesneler yüzünden ~826 MB görünür; push yalnızca ulaşılabilir ~11 MB'ı gönderir.
 
 | ID | Görev | Kabul kriteri | Efor |
 |---|---|---|---|
