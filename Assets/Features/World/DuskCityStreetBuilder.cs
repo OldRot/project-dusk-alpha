@@ -10,9 +10,9 @@ namespace DuskFeatures.World
         private const int ChunkSize = 128;
         private const float CellSize = 2f;
         private const float SidewalkWidth = .9f;
-        private const float RoadOffset = .065f;
-        private const float SidewalkOffset = .17f;
-        private const float PaintOffset = .085f;
+        private const float RoadOffset = .12f;
+        private const float SidewalkOffset = .22f;
+        private const float PaintOffset = .16f;
 
         public static MeshFilter Build(Transform parent, DuskWorldGenerator generator, int chunkX, int chunkZ)
         {

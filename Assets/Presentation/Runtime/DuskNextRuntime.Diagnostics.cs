@@ -109,7 +109,7 @@ namespace DuskInfrastructure.Runtime
                 playerTransform.GetComponent<DuskFeatures.Player.DuskNextCameraController>();
             cityView?.SetViewAngles(yawToCenter, 0f);
             // Use a repeatable 18:00 evening capture instead of a persisted world state.
-            Clock = DuskGameClock.Start(1, 1080f);
+            Clock = DuskGameClock.Start(1, 1020f);
             Weather = weatherSimulation.State;
             environment ??= FindObjectsByType(typeof(MonoBehaviour)).FirstOrDefault(x => (x.GetType().FullName ?? "").Contains("DuskEnvironmentPresenter")) as MonoBehaviour;
             (environment as IDuskEnvironmentPresenter)?.Apply(Weather, Clock);

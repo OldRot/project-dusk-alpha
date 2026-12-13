@@ -333,7 +333,10 @@ namespace DuskEditor.Debug
                 {
                     Vector3 world = streets.transform.TransformPoint(vertex);
                     float clearance = world.y - generator.Height(world.x, world.z);
-                    Assert.That(clearance, Is.InRange(.05f, .20f), "Street surfaces must follow the terrain without z-fighting.");
+                    // Upper bound raised 2026-12-13: sidewalk/paint offsets increased
+                    // (.22/.16) so street layers survive terrain-mesh deviation
+                    // between 4 m terrain samples and 2 m street cells.
+                    Assert.That(clearance, Is.InRange(.05f, .28f), "Street surfaces must follow the terrain without z-fighting.");
                 }
             }
             finally
