@@ -126,7 +126,7 @@ namespace DuskFeatures.World
             float foundationHeight = 1.8f;
             Vector3 center = new Vector3(local.x, ground + foundationHeight * .5f + height * .5f, local.y);
             Color facade = FacadeColor(plotHash, centerFactor);
-            Color roof = Color.Lerp(facade, new Color(.30f, .24f, .19f), .72f);
+            Color roof = Color.Lerp(facade, new Color(.40f, .31f, .24f), .72f);
 
             if (village != null && village.IsValid && villageInstances != null)
             {
@@ -225,8 +225,8 @@ namespace DuskFeatures.World
                 new Color(.34f, .33f, .28f)
             };
             Color color = palette[Mathf.Clamp((int)(Hash01(plotHash, 7u) * palette.Length), 0, palette.Length - 1)];
-            color *= 2.0f;
-            return Color.Lerp(color, new Color(.48f, .46f, .42f), centerFactor * .18f);
+            color *= 2.15f;
+            return Color.Lerp(color, new Color(.56f, .52f, .46f), centerFactor * .18f);
         }
 
         // Pitched prism roof: ridge along local X, slopes falling to ±Z eaves,

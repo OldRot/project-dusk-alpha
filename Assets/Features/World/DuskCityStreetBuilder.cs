@@ -40,6 +40,7 @@ namespace DuskFeatures.World
             var propUv = new List<Vector2>();
             var wallTris = new List<int>();
             var poleTris = new List<int>();
+            var poplarTris = new List<int>();
             var polesByColumn = new Dictionary<int, List<Vector3>>();
             Vector3 parentPosition = parent.position;
             for (int z = 0; z < cells; z++)
@@ -86,6 +87,18 @@ namespace DuskFeatures.World
                         AddPropBox(propVertices, propUv, wallTris, parentPosition,
                             new Vector3(worldX + CellSize - .18f, gy + .45f, worldZ + CellSize * .5f),
                             new Vector3(.36f, .9f, CellSize));
+                    }
+
+                    // Poplars along street edges (offset from pole rhythm).
+                    if (east && z % 6 == 3 && cellHash % 3 != 0)
+                    {
+                        float px = worldX + CellSize - .55f;
+                        float pz = worldZ + CellSize * .5f;
+                        float gy = generator.Height(px, pz);
+                        AddPropBox(propVertices, propUv, poleTris, parentPosition,
+                            new Vector3(px, gy + 1.1f, pz), new Vector3(.15f, 2.2f, .15f));
+                        AddPoplarCanopy(propVertices, propUv, poplarTris, parentPosition,
+                            new Vector3(px, gy + 2.0f, pz));
                     }
 
                     // Utility poles along vertical streets (east edge, every 8 cells).
@@ -138,9 +151,10 @@ namespace DuskFeatures.World
                 if (propVertices.Count > 65535) propMesh.indexFormat = IndexFormat.UInt32;
                 propMesh.SetVertices(propVertices);
                 propMesh.SetUVs(0, propUv);
-                propMesh.subMeshCount = 2;
+                propMesh.subMeshCount = 3;
                 propMesh.SetTriangles(wallTris, 0);
                 propMesh.SetTriangles(poleTris, 1);
+                propMesh.SetTriangles(poplarTris, 2);
                 propMesh.RecalculateNormals();
                 propMesh.RecalculateBounds();
                 propObject.AddComponent<MeshFilter>().sharedMesh = propMesh;
@@ -148,7 +162,8 @@ namespace DuskFeatures.World
                 propRenderer.sharedMaterials = new[]
                 {
                     LoadMaterial("Stone", new Color(.36f, .33f, .28f)),
-                    LoadMaterial("Bark", new Color(.16f, .11f, .07f))
+                    LoadMaterial("Bark", new Color(.16f, .11f, .07f)),
+                    LoadMaterial("Foliage", new Color(.18f, .34f, .14f))
                 };
                 propRenderer.receiveShadows = true;
             }
@@ -342,6 +357,41 @@ namespace DuskFeatures.World
                 int n = (i + 1) % 4;
                 triangles.Add(start + i); triangles.Add(start + 4 + i); triangles.Add(start + 4 + n);
                 triangles.Add(start + i); triangles.Add(start + 4 + n); triangles.Add(start + n);
+            }
+        }
+
+        // Tall narrow poplar crown: lathe of 5 rings, outward winding.
+        private static void AddPoplarCanopy(List<Vector3> vertices, List<Vector2> uv, List<int> triangles,
+            Vector3 parentPosition, Vector3 baseWorld)
+        {
+            const int sides = 6;
+            const int rings = 4;
+            int start = vertices.Count;
+            for (int ring = 0; ring <= rings; ring++)
+            {
+                float v01 = ring / (float)rings;
+                float radius = .8f * Mathf.Sin(Mathf.PI * Mathf.Pow(v01, .75f));
+                if (ring == rings) radius = .02f;
+                float y = baseWorld.y + v01 * 5.4f;
+                for (int side = 0; side < sides; side++)
+                {
+                    float angle = side / (float)sides * Mathf.PI * 2f + ring * .35f;
+                    var point = new Vector3(
+                        baseWorld.x + Mathf.Cos(angle) * radius,
+                        y,
+                        baseWorld.z + Mathf.Sin(angle) * radius);
+                    vertices.Add(point - parentPosition);
+                    uv.Add(new Vector2(point.x, point.z));
+                }
+            }
+            for (int ring = 0; ring < rings; ring++)
+            for (int side = 0; side < sides; side++)
+            {
+                int next = (side + 1) % sides;
+                int a = start + ring * sides + side, b = start + ring * sides + next;
+                int d = start + (ring + 1) * sides + side, e = start + (ring + 1) * sides + next;
+                triangles.Add(a); triangles.Add(b); triangles.Add(d);
+                triangles.Add(b); triangles.Add(e); triangles.Add(d);
             }
         }
 
