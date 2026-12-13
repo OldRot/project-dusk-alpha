@@ -1,184 +1,174 @@
-# Project Dusk Alpha — Detaylı Geliştirme Yol Haritası
+# Project Dusk Alpha — Geliştirme Yol Haritası (v2, proje denetimiyle yeniden tasarlandı)
 
-**Sürüm:** 1.0 · **Tarih:** 13 Aralık 2026 · **Durum:** Faz 0 bekliyor
+**Sürüm:** 2.0 · **Tarih:** 13 Aralık 2026 · **Önceki sürüm:** 1.0 (13 Ara 2026)
 **Teknoloji sabiti:** Unity `6000.6.11f1`, URP `17.6.0`, TextMeshPro `5.0.0`, AI Navigation `2.0.17`, iç Mirror assembly'leri
 
-Bu doküman ileriye dönük yol haritasıdır. Tamamlanmış kapsam ve AAA paketlerinin
-görev bazlı kayıtları [`plans/completed/`](../plans/completed/) altında tutulur.
+> **v2 değişikliği:** Bu sürüm, v1'deki varsayımlar kodda tek tek doğrulanarak yeniden
+> yazıldı. Tamamlanmış kapsam/AAA planları (`plans/completed/`) aynen korundu;
+> v2 yalnızca **kalan işi** ve v1'deki iki hatalı çıkarımı düzeltir:
+> (1) sahne girişi belirsiz değil, (2) Vehicles/Building "yok" değil, "entegre değil".
 
 ---
 
-## 0. Mevcut durum (12 Aralık 2026 kanıtı)
+## 1. Doğrulanmış mevcut durum (13 Ara 2026 denetimi)
 
-| Alan | Durum |
+### 1.1 Gerçekten tamamlanmış olanlar (kodda doğrulandı)
+
+| Alan | Kanıt |
 |---|---|
-| EditMode | 101/101 passed |
-| PlayMode | 31/31 passed |
-| Windows build | Başarılı, `Builds/DuskNext-Realism/` üretildi |
-| Startup smoke | %100 yükleme, `9/9` playable, `121/121` live chunk, 0 runtime error |
-| Hava sistemi | 8 `WeatherKind`, tek otorite `WeatherSimulation`, host-only F8 admin |
-| Ağ | Host-authoritative; replay/sequence/payload/rate-limit doğrulaması aktif |
-| Persistence | Atomik yazım, `.bak` kurtarma, şema normalizasyonu |
+| 8 hava rejimi + host-only F8 admin | `WeatherKind` enum (8 değer), `DuskAdminWorldMenu` F8 handler |
+| Deterministik dünya + chunk streaming | PlayMode testleri `PlannedChunkCount == 121`, `ChunkCount == 121` assert eder |
+| Atomik persistence | `DuskPersistence`: şema v3, `File.Replace` → `.bak`, bozuk şemada hata |
+| Ağ doğrulama | `DuskNetworkRequestGuard`: replay sequence, payload limiti, rate limit (8 aksiyon/sn vb.) |
+| Stamina/fatigue/movement | `DuskMovementRules`, `PlayerSimulation` |
+| Deterministik combat | `DuskCombatBallistics`: shot-index seed'li `DuskRandom` |
+| Zombie perception | `ZombiePerception`: hysteresis + .45 sn reaction delay + last-known position |
+| HUD ihtiyaç göstergeleri | `DuskNextHud.Refresh` (açlık/susuzluk/sıcaklık/radyasyon/yorgunluk/moral) |
+| Terrain/foliage wetness | `_Infrastructure/Rendering` shader'larında `_Wetness` |
+| Performans bütçeleri (kod) | `DuskPerformanceBudget`: 121 chunk, 16 materyal, 2048 prop, 64 AI, 32 ses, 64 combat/sn, 12 HUD/sn |
+| Test kanıtı | Kodda 101 EditMode + 31 PlayMode `[Test]`; 12 Ara koşusu 101/101 + 31/31 yeşil, Windows build + startup smoke (±%100, 9/9, 121/121, 0 runtime error) |
 
-### Bilinen açık noktalar (bu yol haritasının kaynağı)
+### 1.2 Gerçekten eksik / yarım olanlar (kodda doğrulandı)
 
-1. Standart bir baseline commit yoktur; working tree çok geniş staged/untracked durumda.
-2. Bazı authoritative-adjacent sistemlerde `UnityEngine.Random` kullanımı sürüyor (loot, zombie spawn/raid, rain, anomaly, durability).
-3. Build girişi kodda net (`DuskNextSceneBuilder` üretilmiş `Assets/DuskNext/Scenes/DuskNext.unity` sahnesini kullanır) ancak `EditorBuildSettings` içinde üç sahne etkin (üretilmiş sahne + `Scenes/Main` kopyası + şablon `SampleScene`) ve iki `DuskNext.unity` kopyası çakışıyor; tek kaynak netleştirilmeli.
-4. `DuskNextRuntime.cs` (~117 KB) tek god-class halinde; orkestrasyon sorumlulukları bölünmedi.
-5. LAN otoritesi loopback/deterministik seam testleriyle doğrulandı; fiziksel çok-makine soak testi yapılmadı.
-6. Performans bütçeleri deterministik sayaçlarla tanımlı; gerçek donanımda kalibrasyon yapılmadı.
-7. Dağıtım Windows development build düzeyinde; imzalama/kurulum/prodüksiyon sertifikasyonu yok.
+| # | Açık | Ölçülen gerçek |
+|---|---|---|
+| G1 | Versiyonlama temeli yok | 0 commit; index'te eski anlık görüntüden 21.325 kayıt; aktif kaynak ağacı untracked; yan projeler aynı kökte karışık |
+| G2 | Determinizm migrasyonu yarım | **9 dosyada 38** `UnityEngine.Random` çağrısı: `ZombieManager` 11, `AnomalyManager` 7, `RainManager` 7, `LootContainer` 4, `ConsumablePickup` 3, `PlayerDurability` 2, `PlayerInventory` 2, `PuddleSystem` 1, `PlayerItemUse` 1. (Ballistics, ZombieAI/Attack, Perception geçmiş durumda.) |
+| G3 | Sahne/asset karmaşası | Build girişi kodda net: `DuskNextSceneBuilder` üretilmiş `Assets/DuskNext/Scenes/DuskNext.unity` kullanır, testler de bunu yükler. Ama `EditorBuildSettings` 3 sahne listeler (üretilmiş sahne + `Scenes/Main` kopyası + şablon `SampleScene`) ve `Assets/Scenes` 386 MB şişkindir (SampleScene LightProbes 136 MB, Tests/_Recovery 82 MB — ikisi de şablon/artık veri). Gerçek asset yükü: `DuskNext/Resources` ~119 MB + `FPSWeaponPack` 266 MB (üçüncü taraf). |
+| G4 | Runtime god-class | `DuskNextRuntime.cs` 2.090 satır, ~60 `Handle*` + ~37 `Apply*` metodu. Acil değil, bakım riski. |
+| G5 | Entegrasyon borcu | **Vehicles** (`Vehicle.cs` 480 satır + `DuskDrivableVehicle`) ve **Building** (15 dosya: placer/remover/health/safe-zone) kodu var; Presentation/Core/Infrastructure'dan **sıfır referans**, persistence/protocol'de **sıfır iz**. Yani sistemler yazılmış ama authoritative runtime'a bağlı değil: ya entegre edilecek ya arşivlenecek. |
+| G6 | Doğrulama derinliği | LAN otoritesi loopback/deterministik testlerle kanıtlı; fiziksel çok-makine soak **yok** (comprehensive plandaki RISK-001 hâlâ açık). Test kanıtı dağınık (60+ red/green XML); tek komutluk tekrar üretilebilir özet borcu sürüyor. |
+| G7 | Performans kalibrasyonu | Bütçe eşikleri kodda var (bkz. 1.1); gerçek donanımda ölçüm ve minimum donanım profili **yok**. |
+| G8 | Release engineering | İmzalama/kurulum/sürüm şeması **yok**; ürün Windows development build düzeyinde. |
+
+### 1.3 Aktif kaynak ağacı (v2'de kesinleştirildi)
+
+- **Source-of-truth:** `Assets/_Core`, `Assets/_Infrastructure`, `Assets/Features`, `Assets/Presentation`, `Assets/Editor` (~535 dosya, **~2 MB**)
+- **Üretilmiş çıktı (kaynak değil):** `Assets/DuskNext/Scenes/DuskNext.unity`, prefab/malzeme üretimleri — builder yeniden üretir
+- **Karar bekleyen asset'ler:** `Assets/DuskNext/Resources` (~119 MB), `Assets/FPSWeaponPack` (266 MB), `Assets/Scenes` çöp verisi (386 MB) → bkz. Faz 2 karar kapıları
+- **Repo dışı:** `Library` (3,76 GB), `Builds`, `Logs`, `RecoveryArchive`, backup klasörleri, `nine-tailed-fox-*` (web), `GodotPort`
 
 ---
 
-## Faz 0 — Repo ve kaynak ağacı kurtarma (P0)
+## 2. Karar kapıları (yüksek indirme/yükleme gereken her adım)
 
-**Hedef:** Tek bir yanlış komutla kaybolamayacak, ilk commit'li ve temiz bir baseline.
+Kullanıcı kuralı: **GB'lık veya toplu indirme/yükleme gerektiren hiçbir adım onaysız yapılmaz.**
+
+| Kapı | Gerektiren adım | Onay eşiği |
+|---|---|---|
+| DG-1 | GitHub'a ilk push (kod, ~2-5 MB) | Her zaman sor |
+| DG-2 | Büyük asset'lerin repoya girmesi (`DuskNext/Resources`, FPS pack) | Her zaman sor + Git LFS mi, repo dışı mı kararı |
+| DG-3 | Git LFS kurulumu/aktivasyonu | Her zaman sor (LFS kotası faturalanır) |
+| DG-4 | Proje deposunun `origin`inin bu roadmap-with-history reposuyla değiştirilmesi | Her zaman sor (geçmişler ayrı; birleştirme ayrıca planlanır) |
+
+---
+
+## 3. Fazlar (v2)
+
+### Faz 0 — Repo temeli: kodun ilk commit'i (P0, yerel)
+
+**Hedef:** ~2 MB'lık aktif kaynak ağacını ilk kez commit'le güvenceye almak. Push YOK (DG-1).
 
 | ID | Görev | Kabul kriteri | Efor |
 |---|---|---|---|
-| P0-001 | Aktif kaynak ağacını netleştir (`Assets/_Core`, `_Infrastructure`, `Features`, `Presentation`, `Editor`); legacy/recovery/üçüncü taraf ağaçları kaynak-of-truth dışına al | Liste dokümante; ağaç dışında değişiklik yapılmaz | S |
-| P0-002 | Staged eski anlık görüntüyü (silinmiş legacy dosyalar, `RecoveryArchive`) index'ten ayıkla; silmeden, yalnızca index düzenlemesiyle | `git status` yalnızca gerçek değişiklikleri gösterir | M |
-| P0-003 | Kökteki yan projeleri (web arşivi, Godot portu, backup klasörleri) bu repodan ayır veya `.gitignore`'a al | Ana repo yalnızca Unity oyunu + doküman içerir | S |
-| P0-004 | `.gitignore` gözden geçirmesi: `Library/`, `Temp/`, `Logs/`, `Builds/`, `UserSettings/`, `InitTestScene*` | `Library` (3.6 GB) ve türevler repoya girmez | S |
-| P0-005 | İlk baseline commit + tag (`v0.1-baseline`) | Temiz working tree; `git log` ilk kaydı gösterir | S |
-| P0-006 | Branch modeli: `main` (doğrulanmış) + kısa ömürlü feature branch'leri | Koruma kuralı dokümante | S |
+| P0-001 | Index yedeği al (`.git/index` + staged listesi, repo dışı klasöre) | Geri yüklenebilir yedek kanıtı | S |
+| P0-002 | `.gitignore` gözden geçirme: Library/Builds/Logs zaten var; yan projeler (`GodotPort`, `nine-tailed-fox-*`), `Assets/Scenes` çöpü ve karar-bekleyen asset ağaçları geçici olarak ignore | `git status` yalnızca gerçek kodu gösterir | S |
+| P0-003 | Eski staged anlık görüntüyü dosyaları **silmeden** index'ten düşür, yalnızca aktif ağaç + Packages + ProjectSettings(konfig) + .gitignore/attributes + README'yi stage et | Stage edilen toplam ≲ 5 MB | S |
+| P0-004 | İlk commit + tag `v0.1-baseline` | `git log` temeli gösterir; tree temiz | S |
+| P0-005 | Branch modeli belgesi (main + kısa ömürlü feature branch) | README/programlama notu | S |
 
-**Risk:** Kötü bir `reset`/`clean` tüm geçmişi silebilir → önce tam yedek, index işlemleri yedekten sonra.
-**Bağımlılık:** Yok. Diğer tüm fazlar repo düzeninin ardından daha güvenli ilerler.
+**DG-1:** Bu commit'in GitHub'a push'u ayrıca sorulur; önerilen, bu roadmap reposundan **ayrı** bir kod deposu mu, aynı depoya mı kök-commit dışı taşınacağı kararıyla birlikte.
 
----
+### Faz 1 — Determinizm migrasyonunun tamamlanması (P0)
 
-## Faz 1 — Determinizm migrasyonunun tamamlanması (P0)
-
-**Hedef:** Kural 3'ün ("authoritative yollarda `UnityEngine.Random` yok") tüm sisteme yayılması.
-Bugün altyapı hazır (`DuskRandom`, `combatRandom`) ve zombie AI/attack tarafı geçmiş durumda; kalanlar tasfiye edilecek.
+**Hedef:** G2'deki 38 çağrının tasfiyesi; kural: authoritative kararda `UnityEngine.Random` yok, kozmetikte serbest.
 
 | ID | Görev | Kabul kriteri | Efor |
 |---|---|---|---|
-| P1-001 | Envanter: `LootContainer`, `ConsumablePickup` içindeki `UnityEngine.Random` kullanımlarını seed'li akışa taşı | Aynı seed → aynı loot sırası; test kanıtı | M |
-| P1-002 | `ZombieManager` spawn/raid kararlarını (spawn konumu, raid olasılığı, dalga sayısı) deterministik akışa taşı | Aynı gün/seed → aynı raid profili | M |
-| P1-003 | `RainManager`, `AnomalyManager`, `PlayerDurability` random kararlarını kapsama al | Save/load sonrası hava/anomali akışı kesintisiz aynı | M |
-| P1-004 | Kozmetik kullanımları (örn. eşya düşürme açısı) sınıflandır: kozmetik serbest, authoritative yasak; kodda yorumla işaretle | Sınıflandırma listesi; grep taramasında ihlal 0 | S |
-| P1-005 | Determinizm regresyon testi: "aynı seed + aynı girdiler → aynı sonuç (save/load arasında da)" | EditMode testi yeşil | M |
-| P1-006 | CI/aday kapısına grep kapısı: authoritative dosyalarda `UnityEngine.Random` bulunursa kapı kırılır | Otomatik kontrol çalışır | S |
+| P1-001 | Loot akışı: `LootContainer`, `ConsumablePickup` → seed'li alt akış | Aynı seed → aynı loot; EditMode testi | M |
+| P1-002 | Spawn/raid akışı: `ZombieManager` (spawn konumu, raid olasılığı, dalga sayısı) | Aynı gün/seed → aynı raid profili | M |
+| P1-003 | Hava/anomali akışı: `RainManager`, `AnomalyManager`, `PuddleSystem` | Save/load arasında akış kesintisiz | M |
+| P1-004 | Durability/inventory kozmetik ayrımı: `PlayerDurability` (sonuç üretir → akışa), `PlayerInventory`/`PlayerItemUse` görsel saçılma (kozmetik, işaretle) | Sınıflandırma listesi + kod içi işaret | S |
+| P1-005 | Regresyon testi: "aynı seed + girdiler → aynı sonuç (save/load sonrası da)" | EditMode yeşil | M |
+| P1-006 | Grep kapısı: authoritative dosyalarda `UnityEngine.Random` varsa doğrulama kırılır | Otomatik kontrol | S |
 
-**Alt ilkeler:** Her alt sisteme kendi random akışı (loot ≠ spawn ≠ hava), akış durumu save şemasına dahil,
-frame-rate bağımsız kararlar. Kozmetik efektlerde random serbesttir ama save'e giren hiçbir değer ondan türemez.
+**Sıralama notu:** Faz 0'dan **sonra** başlanır (değişikliklerin commit'lenebilir olması için).
 
----
+### Faz 2 — Sahne ve asset stratejisi (P1, DG-2/DG-3 kapılı)
 
-## Faz 2 — Sahne ve build ayarı sadeleştirme (P1)
-
-**Hedef:** Tek giriş sahnesi, tek build girişi. Mevcut durum: `DuskNextSceneBuilder.ScenePath` üretilmiş `Assets/DuskNext/Scenes/DuskNext.unity` dosyasını build girişi yapar ve testler de bu sahneyi yükler; `EditorBuildSettings` ise üç sahneyi birden listeler. Sorun giriş sahnesinin belirsizliği değil, kopyaların ve ayarların çakışmasıdır.
+**Hedef:** G3'teki çakışmayı ve asset kararını kapatmak. Upload gerektiren her alt adım kapılıdır.
 
 | ID | Görev | Kabul kriteri | Efor |
 |---|---|---|---|
-| P2-001 | `EditorBuildSettings`'i builder'ın gerçek girişiyle hizala: üretilmiş `DuskNext/Scenes/DuskNext.unity` tek giriş; `SampleScene` ve `Scenes/Main` kopyası build listesinden çıkar (kopyanın rolü netleştirilir: kaynak mı, arşiv mi) | BuildSettings == builder girişi; build yalnızca giriş sahnesini içerir | S |
-| P2-002 | `Assets/InitTestScene*` ve test `_Recovery` sahneleri temizliği | Assets altında sahte sahne kalmaz | S |
-| P2-003 | Sahne/prefab üretimini tek builder'a bağla (mevcut `DuskNextSceneBuilder` akışı) | Manuel sahne düzenlemesi gerekmez | M |
-| P2-004 | PlayMode test sahnelerinin otomatik üretimi/temizliği | Test sonrası kirli sahne oluşmaz | S |
+| P2-001 | `EditorBuildSettings`'i builder girişiyle hizala; `SampleScene` liste dışı | BuildSettings == builder girişi | S |
+| P2-002 | Çöp veri temizliği kararı: `Assets/Scenes` altındaki LightProbes (136 MB), `Tests/_Recovery` (82 MB), kopya `Scenes/Main/DuskNext.unity` | Boyut raporu; silme onayı DG ile | S |
+| P2-003 | **Karar:** `DuskNext/Resources` (~119 MB) ve `FPSWeaponPack` (266 MB) → Git LFS / repo dışı / unitypackage arşivi | Karar kaydı (DG-2, DG-3) | M |
+| P2-004 | Temiz clone'da derleme + build provası (yeni makinede kabul testi) | Eksik asset listesi sıfır veya dokümante | M |
 
-**Risk:** Sahne GUID/meta bütünlüğü — her değişiklik sonrası duplicate-GUID ve missing-meta taraması.
+### Faz 3 — Entegrasyon borcu kararı: Vehicles ve Building (P1)
 
----
-
-## Faz 3 — Runtime orkestrasyonun bölünmesi (P1)
-
-**Hedef:** `DuskNextRuntime.cs` (~117 KB) god-class'ını sorumluluk bazlı modüllere bölmek;
-davranış değişmeden, testler yeşil kalarak.
+**Hedef:** G5'teki yazılmış ama bağlı olmayan iki sistemi bağlamak ya da bilinçli arşivlemek.
 
 | ID | Görev | Kabul kriteri | Efor |
 |---|---|---|---|
-| P3-001 | Sorumluluk envanteri çıkar: ağ dispatch, snapshot yayını, admin komutları, input intent işleme, performans sayaçları | Harita dokümante | S |
-| P3-002 | Modül çıkarımı (stranglerfig): önce snapshot yayıcı, sonra admin guard, sonra intent işleyici | Her adımda 101/101 + 31/31 yeşil | L |
-| P3-003 | HUD/menu katmanındaki büyük dosyaların (`DuskNextTitleScreen` ~54 KB) iç bölümlenmesi | Dosya başına < ~1500 satır hedefi | M |
-| P3-004 | `PlayerInventory` (~49 KB) transaction sınırlarının netleştirilmesi | Atomiklik testleri yeşil | M |
+| P3-001 | Spike: Vehicles/Building'in authoritative entegrasyon maliyetini çıkar (snapshot + persistence + yetki yüzeyi) | Karar notu: entegre / arşivle | M |
+| P3-002a | Entegre edilirse: Vehicles → host-otoriter sürüş, snapshot senkronu | PlayMode LAN testi yeşil | L |
+| P3-002b | Entegre edilirse: Building → persistence şeması + placer/remover yetki kapısı | Save/load bütünlüğü + yetki testi | L |
+| P3-002c | Arşivlenirse: dosyalar `Legacy` olarak işaretlenir, aktif ağaçtan çıkarılır | Derleme yeşil, referans 0 | S |
 
-**İlke:** Taşıma sırasında davranışsal değişiklik yok; her çıkarım ayrı commit + tam test koşusu.
+### Faz 4 — Runtime bölme (P2, fırsatçı)
 
----
-
-## Faz 4 — Fiziksel çok-makine LAN soak testi (P1)
-
-**Hedef:** Loopback ötesi gerçek ağ kanıtı. (Kapsam paketindeki RISK-001'in kapanışı.)
+**Hedef:** G4 god-class'ını büyük patlama olmadan, özellik işleriyle birlikte küçültmek.
 
 | ID | Görev | Kabul kriteri | Efor |
 |---|---|---|---|
-| P4-001 | Test matrisi: 2–4 makine, LAN + farklı alt ağ/fırevan senaryoları, host göçü yok (şu an kapsam dışı) | Senaryo listesi ve sonuç tablosu | M |
-| P4-002 | Uzun oturum soak: 30–60 dk kesintisiz oyun, chunk streaming (`9/9`, `121/121`) ve snapshot tutarlılığı | Desync/raporlanan hata 0 veya triyajlı | M |
-| P4-003 | Kötü istemci senaryoları: replay edilmiş paket, şişirilmiş payload, rate-limit aşımı | Host reddi + log kanıtı | M |
-| P4-004 | Bağlantı kopma/yeniden bağlanma ve seed yeniden kurulum doğrulaması | State tutarlılığı kanıtlı | M |
+| P4-001 | Sorumluluk haritası (dispatch / snapshot / admin / intent / diagnostics) | Harita dokümante | S |
+| P4-002 | Her yeni özellik değişikliğinde ilgili Handle/Apply grubunu modüle taşı (stranglerfig) | Faz sonu `DuskNextRuntime` belirgin küçülmüş; testler yeşil | L (yayılmış) |
 
----
-
-## Faz 5 — Performans bütçesi kalibrasyonu (P2)
-
-**Hedef:** Tanımlı bütçelerin (chunk/malzeme/prop/ses/AI/HUD) gerçek donanımda karşılıklarını ölçmek.
+### Faz 5 — Doğrulama derinleştirme (P1-P2)
 
 | ID | Görev | Kabul kriteri | Efor |
 |---|---|---|---|
-| P5-001 | Hedef donanım profilleri tanımla (minimum/tavsiye edilen) | Profil tablosu | S |
-| P5-002 | Başlangıç süresi, chunk streaming süresi, FPS sayaçları ile ölçüm koşuları | `ready` süresi ve ortalama FPS ölçülü | M |
-| P5-003 | Bütçe eşiklerinin kalibrasyonu; deterministik uyarıların eşik değerleri | Aşımda uyarı, gameplay mutasyonu yok | M |
-| P5-004 | GC tahsisi taraması (HUD refresh, snapshot yayını) | Per-frame tahsis raporu | M |
+| P5-001 | Tek komutluk doğrulama hattı: derleme + EditMode + PlayMode + build + startup → tek özet dosyası | Eski red/green XML yığını yerine tarihli özetler | M |
+| P5-002 | Fiziksel LAN soak: 2-4 makine, 30-60 dk, chunk/snapshot tutarlılığı, kötü istemci senaryoları (replay/payload/rate) | RISK-001 kapanır | M |
+| P5-003 | Minimum donanım profili + gerçek ölçümle bütçe kalibrasyonu (G7) | Profil tablosu; presence'de eşik revizyonu | M |
+
+### Faz 6 — İçerik genişletme (P2, kapılardan sonra)
+
+Önceki fazların kapıları geçilince: crafting tarif çeşitliliği/istasyonlar, zombie varyant-pacing dengesi,
+ses mix dengesi, yeni sistemler. Her yeni davranış test-first (EditMode → gerekiyorsa PlayMode).
+Web arşivi içerik katmanı (witness audio/timeline/cross-ref) ayrı iş koludur, bu faza dahil değildir.
+
+### Faz 7 — Release engineering (P3)
+
+Sürüm şeması + changelog, Windows imzalama, kurulum paketi, prodüksiyon kanıt paketi, hata raporu akışı.
+(DG kapıları: sertifika/indirme gerektiren her adım ayrıca sorulur.)
 
 ---
 
-## Faz 6 — İçerik derinleştirme (P2)
+## 4. Sürekli kapılar (her fazda)
 
-**Hedef:** Onaylanmış sistemlerin üzerine içerik kalitesi; her yeni davranış test-first.
+- Derleme: 0 `error CS`, 0 `warning CS`
+- Test: EditMode + PlayMode tam koşu 0 failed; startup smoke `passed=True`
+- Asset bütünlüğü: duplicate GUID 0, missing `.meta` 0
+- Determinizm (Faz 1 sonrası): authoritative dosyalarda `UnityEngine.Random` 0
+- Gizlilik: secret/API-token eşleşmesi 0
+- **Boyut kapısı:** tek commit ≲ 10 MB veya tek dosya < 100 MB değilse işi durdur ve DG sor
 
-| ID | Görev | Kabul kriteri | Efor |
-|---|---|---|---|
-| P6-001 | Araçlar (Vehicles): sürülebilir araç sisteminin authoritative entegrasyonu | Host-otoriter sürüş + snapshot senkronu | L |
-| P6-002 | Building sistemleri: oyuncu inşasının persistence şemasına bağlanması | Save/load sonrası yapı bütünlüğü | L |
-| P6-003 | Crafting genişletmesi: tarif çeşitliliği, istasyonlar | Atomik transaction testleri yeşil | M |
-| P6-004 | Zombie varyantları ve dalga pacing dengesi | Perception/attack testleri yeşil | M |
-| P6-005 | Ses sunumu: prosedürel seslerin kategori yönlendirmesi ve mix dengesi | Ses bütçesi içinde, ducking çalışır | M |
+## 5. Riskler
 
-> Yan proje notu: web arşivi içerik katmanı (witness audio, genişletilmiş timeline,
-> cross-ref sistemi, print stylesheet) ayrı bir iş koludur; Unity yol haritasından
-> ayrı repo/doküman setiyle ilerler.
+| ID | Risk | Azaltma |
+|---|---|---|
+| R-01 | Index/clean hatasıyla kod kaybı | Faz 0 P0-001 yedeği; dosya silmeden index işlemi |
+| R-02 | Random migrasyonu save uyumu bozar | Akış durumu şemada; migration testi (P1-005) |
+| R-03 | Protokol değişikliği eski istemciyi bozar | Aynı-build şartı; iç versiyonlama |
+| R-04 | 100 MB+ tek dosya GitHub push reddi | Faz 2 kararları (DG-2/DG-3); LightProbes zaten çöp |
+| R-05 | Vehicles/Building entegrasyonu kapsam şişirir | P3-001 spike + entegre/arşiv kararı kapısı |
+| R-06 | Runtime bölmede davranış kayması | Stranglerfig + adım başı tam test |
 
----
+## 6. Varsayımlar
 
-## Faz 7 — Release engineering (P3)
-
-**Hedef:** Development build'den dağıtılabilir ürüne geçiş.
-
-| ID | Görev | Kabul kriteri | Efor |
-|---|---|---|---|
-| P7-001 | Sürüm numaralandırma ve changelog disiplini | SemVer şeması dokümante | S |
-| P7-002 | Windows imzalama (code signing) ve kurulum paketi | İmzalı kurulum doğrulanır | M |
-| P7-003 | Prodüksiyon sertifikasyon koşusu: tam test + build + startup + LAN soak kanıt paketi | Tek komutla üretilebilir kanıt seti | M |
-| P7-004 | Hata raporlama: sürüm + log toplama akışı | Kullanıcı raporu tek dosyada anlamlı | S |
-
----
-
-## Sürekli kapılar (her fazda)
-
-- **Derleme:** 0 `error CS`, 0 `warning CS`.
-- **Test:** EditMode + PlayMode tam koşu, 0 failed; startup smoke `passed=True`.
-- **Asset bütünlüğü:** duplicate GUID 0, missing `.meta` 0.
-- **Güvenlik taraması:** secret/API-token eşleşmesi 0; istemci mutasyon yolları kapalı.
-- **Determinizm kapısı (Faz 1 sonrası):** authoritative dosyalarda `UnityEngine.Random` 0.
-
-## Risk kaydı
-
-| ID | Risk | Etki | Azaltma |
-|---|---|---|---|
-| R-01 | Kaynak ağacı yedeksiz kalırsa tek komutla kayıp | Kritik | Faz 0 önce; tam yedek; index'e dokunmadan önce kopya |
-| R-02 | Random migrasyonu save uyumluluğunu bozar | Orta | Faz 1'de akış durumu şema sürümüyle; migration testi |
-| R-03 | Protokol alan ekleme eski istemciyi bozar | Orta | Host/istemci aynı build şartı; iç versiyonlama |
-| R-04 | Büyük sahne/prefab değişikliği GUID/meta bozar | Orta | Otomatik bütünlük taraması kapısı |
-| R-05 | Runtime bölme sırasında davranış kayması | Orta | Stranglerfig + her adımda tam test |
-| R-06 | Fiziksel LAN testinde NAT/firewall sürprizleri | Düşük | Kapsam LAN ile sınırlı; internet NAT'ı kapsam dışı |
-
-## Varsayımlar
-
-- A-01: Host, çok oyunculu simülasyon durumunun tek otoritesidir.
-- A-02: Unity `6000.6.11f1` batchmode her zaman kullanılabilir.
-- A-03: Aktif runtime doğrulama tek giriş sahnesinden yapılır (Faz 2 sonrası netleşir).
-- A-04: Tek geliştirici modeli sürer; Unity batch koşuları çakışmasız sıraya girer.
+- A-01: Host tek otoritedir; istemci yalnızca intent + artan sequence gönderir.
+- A-02: Unity `6000.6.11f1` batchmode her zaman kullanılabilir; tek geliştirici modeli sürer.
+- A-03: Üretilmiş sahne (`DuskNext/Scenes/DuskNext.unity`) build girişidir; builder yeniden üretir.
+- A-04: Büyük download/upload (DG-1..DG-4) her seferinde kullanıcı onayına tabidir.

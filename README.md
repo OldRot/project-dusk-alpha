@@ -8,7 +8,7 @@ Mirror tabanlı **host-authoritative LAN destekli survival shooter** projesidir.
 Bu repo; tamamlanmış fazların kaydını, güncel durumu ve ileriye dönük detaylı
 yol haritasını tek yerden takip etmek için tutulur.
 
-Son güncelleme: **13 Aralık 2026**
+Son güncelleme: **13 Aralık 2026** · Yol haritası **v2** (proje denetimiyle yeniden tasarlandı)
 
 ## İçindekiler
 
@@ -41,14 +41,16 @@ Son güncelleme: **13 Aralık 2026**
 
 | Faz | Başlık | Durum | Öncelik |
 |---|---|---|---|
-| 0 | Repo / kaynak ağacı kurtarma ve versiyonlama temeli | ⬜ Bekliyor | P0 |
-| 1 | Determinizm migrasyonunun tamamlanması (`UnityEngine.Random` tasfiyesi) | ⬜ Bekliyor | P0 |
-| 2 | Sahne ve build ayarı sadeleştirme | ⬜ Bekliyor | P1 |
-| 3 | Runtime orkestrasyonun bölünmesi (`DuskNextRuntime` god-class) | ⬜ Bekliyor | P1 |
-| 4 | Fiziksel çok-makine LAN soak testi | ⬜ Bekliyor | P1 |
-| 5 | Performans bütçe kalibrasyonu (gerçek donanım ölçümü) | ⬜ Bekliyor | P2 |
-| 6 | İçerik derinleştirme (sistemler ve sunum) | ⬜ Bekliyor | P2 |
+| 0 | Repo temeli: ~2 MB aktif kodun ilk commit'i (push ayrı onayla) | ⬜ Bekliyor | P0 |
+| 1 | Determinizm migrasyonunun tamamlanması (9 dosyada 38 `UnityEngine.Random`) | ⬜ Bekliyor | P0 |
+| 2 | Sahne/asset stratejisi (386 MB sahne çöpü + 119 MB / 266 MB asset kararları) | ⬜ Bekliyor | P1 |
+| 3 | Entegrasyon borcu: Vehicles/Building bağlansın mı, arşivlensin mi? | ⬜ Bekliyor | P1 |
+| 4 | Runtime orkestrasyonun fırsatçı bölünmesi (`DuskNextRuntime`, 2.090 satır) | ⬜ Bekliyor | P2 |
+| 5 | Doğrulama derinleştirme (fiziksel LAN soak + tek komutluk hat + donanım kalibrasyonu) | ⬜ Bekliyor | P1-P2 |
+| 6 | İçerik genişletme (önceki kapılar geçince) | ⬜ Bekliyor | P2 |
 | 7 | Release engineering (imzalama, kurulum, dağıtım) | ⬜ Bekliyor | P3 |
+
+> Boyut kuralı: GB'lık/toplu indirme-yükleme gereken her adım (push, LFS, büyük asset) **kullanıcı onayına** tabidir (ROADMAP §2, DG-1..DG-4).
 
 Detaylar: [docs/ROADMAP.md](docs/ROADMAP.md)
 
