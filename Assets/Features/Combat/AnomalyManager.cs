@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using DuskCore.Math;
 using Mirror;
 using UnityEngine;
 
@@ -186,14 +187,16 @@ public class AnomalyManager : NetworkBehaviour
 		}
 		if (!flag && lastDay >= startDay)
 		{
-			int num = PickGroup();
-			RollGroup(num);
-			if (Random.value < ikinciGrupSansi)
+			// One deterministic stream per day (Faz 1): all NewDay rolls draw in order.
+			var rng = new DuskRandom(DuskStreamSeed.Combine("AnomalyManager", lastDay, 0));
+			int num = PickGroup(ref rng);
+			RollGroup(num, ref rng);
+			if (rng.NextFloat() < ikinciGrupSansi)
 			{
-				int num2 = PickGroup();
+				int num2 = PickGroup(ref rng);
 				if (num2 != num)
 				{
-					RollGroup(num2);
+					RollGroup(num2, ref rng);
 				}
 			}
 		}
@@ -209,7 +212,7 @@ public class AnomalyManager : NetworkBehaviour
 	}
 
 	[Server]
-	private int PickGroup()
+	private int PickGroup(ref DuskRandom rng)
 	{
 		if (!NetworkServer.active)
 		{
@@ -217,7 +220,7 @@ public class AnomalyManager : NetworkBehaviour
 			return default;
 		}
 		float maxInclusive = wBos + wFirtina + wLoot + wZombi + wAvci;
-		float num = Random.Range(0f, maxInclusive);
+		float num = rng.Range(0f, maxInclusive);
 		if (num < wBos)
 		{
 			return 0;
@@ -241,7 +244,7 @@ public class AnomalyManager : NetworkBehaviour
 	}
 
 	[Server]
-	private void RollGroup(int g)
+	private void RollGroup(int g, ref DuskRandom rng)
 	{
 		if (!NetworkServer.active)
 		{
@@ -257,12 +260,12 @@ public class AnomalyManager : NetworkBehaviour
 				Anomaly.SisGunu,
 				Anomaly.Firtina,
 				Anomaly.RadyasyonRuzgari
-			}, new float[3] { wSis, wFirtinaIc, wRadRuzgar });
+			}, new float[3] { wSis, wFirtinaIc, wRadRuzgar }, ref rng);
 			if (anomaly3 == Anomaly.RadyasyonRuzgari && lastDay < radyasyonRuzgariMinGun)
 			{
 				anomaly3 = Anomaly.Firtina;
 			}
-			Begin(anomaly3);
+			Begin(anomaly3, ref rng);
 			break;
 		}
 		case 2:
@@ -270,7 +273,7 @@ public class AnomalyManager : NetworkBehaviour
 			{
 				Anomaly.Kitlik,
 				Anomaly.BolLoot
-			}, new float[2] { wKitlik, wBolLoot }));
+			}, new float[2] { wKitlik, wBolLoot }, ref rng), ref rng);
 			break;
 		case 3:
 			Begin(Weighted(new Anomaly[3]
@@ -278,7 +281,7 @@ public class AnomalyManager : NetworkBehaviour
 				Anomaly.BolZombi,
 				Anomaly.OluSessizlik,
 				Anomaly.KizilGun
-			}, new float[3] { wBolZombi, wOluSessizlik, wKizilGun }));
+			}, new float[3] { wBolZombi, wOluSessizlik, wKizilGun }, ref rng), ref rng);
 			break;
 		case 4:
 		{
@@ -291,14 +294,14 @@ public class AnomalyManager : NetworkBehaviour
 				Anomaly.AvciDev,
 				Anomaly.AvciPusucu
 			};
-			Anomaly anomaly = array[Random.Range(0, array.Length)];
-			Begin(anomaly);
-			if (Random.value < ikinciAvciSansi)
+			Anomaly anomaly = array[rng.Range(0, array.Length)];
+			Begin(anomaly, ref rng);
+			if (rng.NextFloat() < ikinciAvciSansi)
 			{
-				Anomaly anomaly2 = array[Random.Range(0, array.Length)];
+				Anomaly anomaly2 = array[rng.Range(0, array.Length)];
 				if (anomaly2 != anomaly)
 				{
-					Begin(anomaly2);
+					Begin(anomaly2, ref rng);
 				}
 			}
 			break;
@@ -307,7 +310,7 @@ public class AnomalyManager : NetworkBehaviour
 	}
 
 	[Server]
-	private Anomaly Weighted(Anomaly[] list, float[] weights)
+	private Anomaly Weighted(Anomaly[] list, float[] weights, ref DuskRandom rng)
 	{
 		if (!NetworkServer.active)
 		{
@@ -319,7 +322,7 @@ public class AnomalyManager : NetworkBehaviour
 		{
 			num += num2;
 		}
-		float num3 = Random.Range(0f, num);
+		float num3 = rng.Range(0f, num);
 		for (int j = 0; j < list.Length; j++)
 		{
 			if (num3 < weights[j])
@@ -332,7 +335,7 @@ public class AnomalyManager : NetworkBehaviour
 	}
 
 	[Server]
-	private void Begin(Anomaly a)
+	private void Begin(Anomaly a, ref DuskRandom rng)
 	{
 		if (!NetworkServer.active)
 		{
@@ -340,7 +343,7 @@ public class AnomalyManager : NetworkBehaviour
 			return;
 		}
 		Vector2Int vector2Int = Duration(a);
-		daysLeft[(int)a] = Random.Range(vector2Int.x, vector2Int.y + 1);
+		daysLeft[(int)a] = rng.Range(vector2Int.x, vector2Int.y + 1);
 	}
 
 	private Vector2Int Duration(Anomaly a)

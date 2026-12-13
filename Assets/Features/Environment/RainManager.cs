@@ -1,11 +1,33 @@
 using System;
 using System.Runtime.InteropServices;
+using DuskCore.Math;
 using Mirror;
 using UnityEngine;
 
 public class RainManager : NetworkBehaviour
 {
 	public static RainManager Instance;
+
+	// Deterministic weather stream (Faz 1): sequential durations/stages/wind.
+	// Acid-day rolls are pure per-day functions and do not draw from this stream.
+	private DuskRandom weatherRandom;
+
+	private bool weatherRandomReady;
+
+	private float NextWeatherRange(float minInclusive, float maxExclusive)
+	{
+		if (!weatherRandomReady)
+		{
+			weatherRandom = new DuskRandom(DuskStreamSeed.Combine("RainManager", 1, 4242));
+			weatherRandomReady = true;
+		}
+		return weatherRandom.Range(minInclusive, maxExclusive);
+	}
+
+	private static bool RollAcidForDay(int day, int acidChance)
+	{
+		return day >= 0 && new DuskRandom(DuskStreamSeed.Combine("RainManager:Acid", day, 0)).Range(0, 100) < acidChance;
+	}
 
 	[Header("Zamanlama (saniye)")]
 	public float minDryTime = 300f;
@@ -243,7 +265,7 @@ public class RainManager : NetworkBehaviour
 		NetworkisRaining = false;
 		Networkintensity = 0f;
 		targetIntensity = 0f;
-		timer = UnityEngine.Random.Range(minDryTime, maxDryTime);
+		timer = NextWeatherRange(minDryTime, maxDryTime);
 		Networkcloudiness = 0f;
 		targetCloudiness = 0f;
 		building = false;
@@ -294,7 +316,7 @@ public class RainManager : NetworkBehaviour
 			targetCloudiness = 0.5f;
 			targetDarkness = 0.1f;
 			int num3 = ((!(DayNightCycle.Instance != null)) ? 1 : DayNightCycle.Instance.dayCount);
-			NetworkisAcid = num3 >= acidStartDay && UnityEngine.Random.Range(0, 100) < acidChance;
+			NetworkisAcid = num3 >= acidStartDay && RollAcidForDay(num3, acidChance);
 		}
 		if (timer <= 0f)
 		{
@@ -347,9 +369,9 @@ public class RainManager : NetworkBehaviour
 		bool flag = instance != null && instance.IsActive(AnomalyManager.Anomaly.RadyasyonRuzgari);
 		bool flag2 = instance != null && instance.IsActive(AnomalyManager.Anomaly.KizilGun);
 		bool flag3 = forceAcidOnStartDay && num4 == acidStartDay;
-		NetworkisAcid = flag3 || (!flag2 && (flag || (num4 >= acidStartDay && UnityEngine.Random.Range(0, 100) < acidChance)));
-		timer = UnityEngine.Random.Range(minRainTime, maxRainTime);
-		float num5 = UnityEngine.Random.Range(0f, 360f);
+		NetworkisAcid = flag3 || (!flag2 && (flag || (num4 >= acidStartDay && RollAcidForDay(num4, acidChance))));
+		timer = NextWeatherRange(minRainTime, maxRainTime);
+		float num5 = NextWeatherRange(0f, 360f);
 		NetworkwindDir = new Vector2(Mathf.Cos(num5 * (MathF.PI / 180f)), Mathf.Sin(num5 * (MathF.PI / 180f)));
 	}
 
@@ -375,7 +397,7 @@ public class RainManager : NetworkBehaviour
 		{
 			return 0;
 		}
-		float num2 = UnityEngine.Random.Range(0f, num);
+		float num2 = NextWeatherRange(0f, num);
 		float num3 = 0f;
 		for (int j = 0; j < stageWeight.Length; j++)
 		{
@@ -402,7 +424,7 @@ public class RainManager : NetworkBehaviour
 		targetCloudiness = 0f;
 		targetDarkness = 0f;
 		targetIntensity = 0f;
-		timer = UnityEngine.Random.Range(minDryTime, maxDryTime);
+		timer = NextWeatherRange(minDryTime, maxDryTime);
 		NetworkisAcid = false;
 	}
 

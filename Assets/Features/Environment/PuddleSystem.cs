@@ -1,9 +1,25 @@
 using System.Collections.Generic;
+using DuskCore.Math;
 using Mirror;
 using UnityEngine;
 
 public class PuddleSystem : NetworkBehaviour
 {
+	// Deterministic candidate-cell stream (Faz 1).
+	private DuskRandom puddleRandom;
+
+	private bool puddleRandomReady;
+
+	private int NextPuddleRange(int minInclusive, int maxExclusive)
+	{
+		if (!puddleRandomReady)
+		{
+			puddleRandom = new DuskRandom(DuskStreamSeed.Combine("PuddleSystem", 1, 999));
+			puddleRandomReady = true;
+		}
+		return puddleRandom.Range(minInclusive, maxExclusive);
+	}
+
 	private class Slot
 	{
 		public Transform t;
@@ -141,7 +157,7 @@ public class PuddleSystem : NetworkBehaviour
 			}
 			for (int i = 0; i < 12; i++)
 			{
-				Vector2Int vector2Int = new Vector2Int(num + Random.Range(-num3, num3 + 1), num2 + Random.Range(-num3, num3 + 1));
+				Vector2Int vector2Int = new Vector2Int(num + NextPuddleRange(-num3, num3 + 1), num2 + NextPuddleRange(-num3, num3 + 1));
 				if (!hashSet.Contains(vector2Int) && TryPlace(item2, vector2Int))
 				{
 					hashSet.Add(vector2Int);

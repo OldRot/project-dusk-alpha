@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using DuskCore.Math;
 using Mirror;
 using Mirror.RemoteCalls;
 using TMPro;
@@ -164,6 +165,47 @@ public class ZombieManager : NetworkBehaviour
 	private int huntWaveCount;
 
 	private int currentDay = -1;
+
+	// Deterministic spawn stream (Faz 1): sequential DuskRandom seeded from
+	// ("ZombieManager", first-use day, 777). Raid rolls are pure per-day
+	// functions and do NOT draw from this stream (see RollRaid).
+	private DuskRandom spawnRandom;
+
+	private bool spawnRandomReady;
+
+	private void EnsureSpawnRandom()
+	{
+		if (!spawnRandomReady)
+		{
+			spawnRandom = new DuskRandom(DuskStreamSeed.Combine("ZombieManager", Mathf.Max(1, currentDay), 777));
+			spawnRandomReady = true;
+		}
+	}
+
+	private float NextSpawnFloat()
+	{
+		EnsureSpawnRandom();
+		return spawnRandom.NextFloat();
+	}
+
+	private int NextSpawnRange(int minInclusive, int maxExclusive)
+	{
+		EnsureSpawnRandom();
+		return spawnRandom.Range(minInclusive, maxExclusive);
+	}
+
+	private float NextSpawnRange(float minInclusive, float maxExclusive)
+	{
+		EnsureSpawnRandom();
+		return spawnRandom.Range(minInclusive, maxExclusive);
+	}
+
+	private Vector2 NextSpawnInsideCircle(float radius)
+	{
+		EnsureSpawnRandom();
+		Vector2Like point = spawnRandom.NextInsideUnitCircle();
+		return new Vector2(point.X, point.Y) * radius;
+	}
 
 	private float spawnTimer;
 
@@ -340,7 +382,7 @@ public class ZombieManager : NetworkBehaviour
 				continue;
 			}
 			int num3 = ((!raidActive || raidWaveCounts == null || raidWaveCounts.Length == 0) ? ((huntWaveCount == 0) ? huntPerWave : huntPerWaveAfter) : raidWaveCounts[Mathf.Min(huntWaveCount, raidWaveCounts.Length - 1)]);
-			num3 = Mathf.RoundToInt((float)num3 * num2 * Random.Range(0.8f, 1.3f));
+			num3 = Mathf.RoundToInt((float)num3 * num2 * NextSpawnRange(0.8f, 1.3f));
 			for (int i = 0; i < num3; i++)
 			{
 				if (huntZombies.Count >= huntCap || TotalZombies() >= zombieCap)
@@ -369,9 +411,10 @@ public class ZombieManager : NetworkBehaviour
 		}
 		else
 		{
-			NetworkisRaidNight = Random.Range(0, 100) < raidChance;
+			// Pure per-day roll: reloading on the same day reproduces the same raid night.
+			NetworkisRaidNight = new DuskRandom(DuskStreamSeed.Combine("ZombieManager:Raid", currentDay, 0)).Range(0, 100) < raidChance;
 		}
-		currentRaidWaves = Random.Range(minRaidWaves, maxRaidWaves + 1);
+		currentRaidWaves = new DuskRandom(DuskStreamSeed.Combine("ZombieManager:RaidWaves", currentDay, 0)).Range(minRaidWaves, maxRaidWaves + 1);
 	}
 
 	private int GetAmbientTarget()
@@ -496,7 +539,7 @@ public class ZombieManager : NetworkBehaviour
 
 	private void SpawnZone(ZombieZone zone)
 	{
-		int num = Random.Range(zone.minZombies, zone.maxZombies + 1);
+		int num = NextSpawnRange(zone.minZombies, zone.maxZombies + 1);
 		if (num <= 0 || IsInSafeZone(zone.transform.position) || BaseArea.IsInside(zone.transform.position) || SafeZoneGraph.IsSafe(zone.transform.position))
 		{
 			return;
@@ -510,7 +553,7 @@ public class ZombieManager : NetworkBehaviour
 			}
 			for (int j = 0; j < 10; j++)
 			{
-				Vector2 vector = Random.insideUnitCircle * zone.spawnRadius;
+				Vector2 vector = NextSpawnInsideCircle(zone.spawnRadius);
 				if (!NavMesh.SamplePosition(zone.transform.position + new Vector3(vector.x, 0f, vector.y), out var hit, maxDistance, -1) || IsVisibleToAnyPlayer(hit.position))
 				{
 					continue;
@@ -564,7 +607,7 @@ public class ZombieManager : NetworkBehaviour
 		}
 		if (list.Count != 0)
 		{
-			Transform transform = list[Random.Range(0, list.Count)];
+			Transform transform = list[NextSpawnRange(0, list.Count)];
 			bool aggressive = aggressiveOutsideAtNight && cycle.isNight && !IsNearBase(transform.position);
 			GameObject gameObject = SpawnNear(transform, aggressive, anyDirection: true);
 			if (gameObject != null)
@@ -577,15 +620,15 @@ public class ZombieManager : NetworkBehaviour
 	private GameObject SpawnNear(Transform player, bool aggressive, bool anyDirection = false)
 	{
 		Vector3 eye = player.position + Vector3.up * 1.6f;
-		bool flag = anyDirection && Random.value < frontSpawnChance;
+		bool flag = anyDirection && NextSpawnFloat() < frontSpawnChance;
 		for (int i = 0; i < 2; i++)
 		{
 			bool flag2 = flag && i == 0;
 			for (int j = 0; j < 12; j++)
 			{
-				float y = ((!flag2) ? Random.Range(minAngleBehind, 360f - minAngleBehind) : Random.Range(0f - minAngleBehind, minAngleBehind));
+				float y = ((!flag2) ? NextSpawnRange(minAngleBehind, 360f - minAngleBehind) : NextSpawnRange(0f - minAngleBehind, minAngleBehind));
 				Vector3 vector = Quaternion.Euler(0f, y, 0f) * player.forward;
-				float num = (flag2 ? Random.Range(frontMinDistance, maxSpawnDistance) : Random.Range(minSpawnDistance, maxSpawnDistance));
+				float num = (flag2 ? NextSpawnRange(frontMinDistance, maxSpawnDistance) : NextSpawnRange(minSpawnDistance, maxSpawnDistance));
 				if (!NavMesh.SamplePosition(player.position + vector * num, out var hit, 8f, -1))
 				{
 					continue;
@@ -730,7 +773,7 @@ public class ZombieManager : NetworkBehaviour
 		{
 			return null;
 		}
-		GameObject gameObject2 = Object.Instantiate(gameObject, pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+		GameObject gameObject2 = Object.Instantiate(gameObject, pos, Quaternion.Euler(0f, NextSpawnRange(0f, 360f), 0f));
 		bool flag = AnomalyManager.Instance != null && AnomalyManager.Instance.IsActive(AnomalyManager.Anomaly.KizilGun);
 		if (forceAggressive | flag)
 		{
@@ -760,7 +803,7 @@ public class ZombieManager : NetworkBehaviour
 		int num2 = ((region != null) ? region.tankBonus : 0);
 		int num3 = Mathf.Min(fastChance + currentDay + num, 60);
 		int num4 = Mathf.Min(tankChance + currentDay / 2 + num2, 45);
-		int num5 = Random.Range(0, 100);
+		int num5 = NextSpawnRange(0, 100);
 		if (num5 < num4)
 		{
 			return zombieTank;

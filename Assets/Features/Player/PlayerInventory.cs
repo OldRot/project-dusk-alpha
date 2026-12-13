@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using DuskCore.Math;
 using Mirror;
 using Mirror.RemoteCalls;
 using TMPro;
@@ -33,6 +34,32 @@ public class PlayerInventory : NetworkBehaviour
 	public readonly SyncList<InventorySlot> gear = new SyncList<InventorySlot>();
 
 	private float weightTimer;
+
+	// Deterministic drop scatter/rotation stream (Faz 1, P1-004).
+	private DuskRandom dropRandom;
+
+	private bool dropRandomReady;
+
+	private Vector2 NextDropInsideCircle(float radius)
+	{
+		if (!dropRandomReady)
+		{
+			dropRandom = new DuskRandom(DuskStreamSeed.Combine("PlayerInventory:Drop", 1, 31337));
+			dropRandomReady = true;
+		}
+		Vector2Like point = dropRandom.NextInsideUnitCircle();
+		return new Vector2(point.X, point.Y) * radius;
+	}
+
+	private float NextDropRange(float minInclusive, float maxExclusive)
+	{
+		if (!dropRandomReady)
+		{
+			dropRandom = new DuskRandom(DuskStreamSeed.Combine("PlayerInventory:Drop", 1, 31337));
+			dropRandomReady = true;
+		}
+		return dropRandom.Range(minInclusive, maxExclusive);
+	}
 
 	[Header("Atma")]
 	public float dropDistance = 1.5f;
@@ -458,7 +485,7 @@ public class PlayerInventory : NetworkBehaviour
 		Vector3 vector2 = vector + forward * num;
 		for (int j = 0; j < 6; j++)
 		{
-			Vector2 vector3 = UnityEngine.Random.insideUnitCircle * dropSpacing;
+			Vector2 vector3 = NextDropInsideCircle(dropSpacing);
 			Vector3 pos = vector2 + new Vector3(vector3.x, 0f, vector3.y);
 			Vector3 vector4 = DropToGround(pos);
 			if (HasLineOfSight(vector, vector4))
@@ -1032,7 +1059,7 @@ public class PlayerInventory : NetworkBehaviour
 		}
 		slots[slotIndex] = value;
 		Vector3 position = FindDropPosition();
-		Quaternion quaternion = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f);
+		Quaternion quaternion = Quaternion.Euler(0f, NextDropRange(0f, 360f), 0f);
 		Quaternion quaternion2 = ((itemData.dropRotation == Vector3.zero) ? itemData.worldPrefab.transform.rotation : Quaternion.Euler(itemData.dropRotation));
 		GameObject gameObject = UnityEngine.Object.Instantiate(itemData.worldPrefab, position, quaternion * quaternion2);
 		Renderer[] componentsInChildren = gameObject.GetComponentsInChildren<Renderer>();

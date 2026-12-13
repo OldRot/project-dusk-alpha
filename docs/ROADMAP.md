@@ -81,11 +81,11 @@ Kullanıcı kuralı: **GB'lık veya toplu indirme/yükleme gerektiren hiçbir ad
 
 **DG-1:** Bu commit'in GitHub'a push'u ayrıca sorulur; önerilen, bu roadmap reposundan **ayrı** bir kod deposu mu, aynı depoya mı kök-commit dışı taşınacağı kararıyla birlikte.
 
-### Faz 1 — Determinizm migrasyonunun tamamlanması (P0) 🚧 Sürüyor
+### Faz 1 — Determinizm migrasyonunun tamamlanması (P0) ✅ Tamamlandı (13 Ara 2026)
 
 **Hedef:** G2'deki 38 çağrının tasfiyesi; kural: authoritative kararda `UnityEngine.Random` yok, kozmetikte serbest.
 
-**İlerleme (13 Ara 2026):** P1-001 tamamlandı — `_Core`'a stabil `DuskStreamSeed` (FNV-1a + karıştırma) eklendi; `LootContainer` (kimlik+gün+üretim sayacı) ve `ConsumablePickup` (kimlik+gün+amaç tuzu) deterministic akışa taşındı, `UnityEngine.Random` bu iki dosyadan tamamen kalktı; `DuskDeterminismLootTests` (4 test) eklendi; tam EditMode koşusu **105/105 passed** (101 mevcut + 4 yeni). Kalan: `ZombieManager` 11, `AnomalyManager` 7, `RainManager` 7, `PlayerDurability` 2, `PuddleSystem` 1 + kozmetik adaylar (P1-004).
+**Uygulama kaydı:** `_Core`'a stabil `DuskStreamSeed` (FNV-1a + karıştırma) eklendi. P1-001: `LootContainer` (kimlik+gün+üretim sayacı) ve `ConsumablePickup` (kimlik+gün+amaç tuzu). P1-002: `ZombieManager` — raid zarları günün saf fonksiyonu, spawn/tür konum kararları sıralı akış. P1-003: `RainManager` (sıralı süre/aşama + gün başına saf asit zarı), `AnomalyManager` (gün başına tek akış, `ref` ile zarların taşınması), `PuddleSystem` (sıralı aday hücre akışı). P1-004 sınıflandırması: `PlayerDurability`, `PlayerInventory` (drop saçılma/dönüş) ve `PlayerItemUse.ApplySpread` authoritative-adjacent sayıldı ve sıralı akışlara taşındı — projede "kozmetik serbest" bırakılan `UnityEngine.Random` çağrısı kalmadı. P1-005: `DuskDeterminismLootTests` 8 determinizm testi (loot, raid, asit, anomali). P1-006: aynı dosyada grep kapısı testi — aktif kaynakta `UnityEngine.Random` çağrısı bulunursa koşu kırılır. **Doğrulama: EditMode 109/109, PlayMode 31/31 passed (13 Ara 2026).** Kalan `UnityEngine.Random` çağrısı: **0** (yalnızca bir doc-comment bahsi).
 
 | ID | Görev | Kabul kriteri | Efor |
 |---|---|---|---|

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using DuskCore.Math;
 using Mirror;
 using Mirror.RemoteCalls;
 using UnityEngine;
@@ -18,6 +19,11 @@ public class PlayerItemUse : NetworkBehaviour
 	private CharacterController controller;
 
 	private float shotSpread;
+
+	// Deterministic local spread stream (Faz 1, P1-004 authoritative-adjacent).
+	private DuskRandom spreadRandom;
+
+	private bool spreadRandomReady;
 
 	private PlayerInventory inventory;
 
@@ -249,7 +255,13 @@ public class PlayerItemUse : NetworkBehaviour
 		{
 			return forward;
 		}
-		Vector2 vector = UnityEngine.Random.insideUnitCircle * Mathf.Tan(angleDeg * (MathF.PI / 180f));
+		if (!spreadRandomReady)
+		{
+			spreadRandom = new DuskRandom(DuskStreamSeed.Combine("PlayerItemUse:Spread", 1, 90210));
+			spreadRandomReady = true;
+		}
+		Vector2Like spreadPoint = spreadRandom.NextInsideUnitCircle();
+		Vector2 vector = new Vector2(spreadPoint.X, spreadPoint.Y) * Mathf.Tan(angleDeg * (MathF.PI / 180f));
 		return (forward + cam.transform.right * vector.x + cam.transform.up * vector.y).normalized;
 	}
 

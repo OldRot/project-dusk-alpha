@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DuskCore.Math;
 using Mirror;
 using UnityEngine;
 
@@ -19,6 +20,31 @@ public class PlayerDurability : NetworkBehaviour
 	public float acidWearPerSecond = 0.5f;
 
 	private float acidAccum;
+
+	// Deterministic hit-damage stream (Faz 1, P1-004 authoritative).
+	private DuskRandom durabilityRandom;
+
+	private bool durabilityRandomReady;
+
+	private float NextDurabilityFloat()
+	{
+		if (!durabilityRandomReady)
+		{
+			durabilityRandom = new DuskRandom(DuskStreamSeed.Combine("PlayerDurability", 1, 555));
+			durabilityRandomReady = true;
+		}
+		return durabilityRandom.NextFloat();
+	}
+
+	private int NextDurabilityRange(int minInclusive, int maxExclusive)
+	{
+		if (!durabilityRandomReady)
+		{
+			durabilityRandom = new DuskRandom(DuskStreamSeed.Combine("PlayerDurability", 1, 555));
+			durabilityRandomReady = true;
+		}
+		return durabilityRandom.Range(minInclusive, maxExclusive);
+	}
 
 	private void Awake()
 	{
@@ -69,7 +95,7 @@ public class PlayerDurability : NetworkBehaviour
 				}
 			}
 		}
-		if (Random.value > extraItemChance)
+		if (NextDurabilityFloat() > extraItemChance)
 		{
 			return;
 		}
@@ -95,7 +121,7 @@ public class PlayerDurability : NetworkBehaviour
 		int num = list.Count + (flag ? 1 : 0);
 		if (num != 0)
 		{
-			int num2 = Random.Range(0, num);
+			int num2 = NextDurabilityRange(0, num);
 			if (flag && num2 == list.Count)
 			{
 				inv.DamageHotbar(equippedIndex, itemDamage);
