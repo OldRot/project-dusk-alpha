@@ -147,6 +147,10 @@ InitTestScene*.unity*
 /Assets/DuskNext/Resources/DuskNextArt/*
 !/Assets/DuskNext/Resources/DuskNextArt/DuskNextBlenderVillageHouse.fbx
 !/Assets/DuskNext/Resources/DuskNextArt/DuskNextBlenderVillageHouse.fbx.meta
+!/Assets/DuskNext/Resources/DuskNextArt/DuskNextBlenderBarn.fbx
+!/Assets/DuskNext/Resources/DuskNextArt/DuskNextBlenderBarn.fbx.meta
+!/Assets/DuskNext/Resources/DuskNextArt/DuskNextBlenderWorkshop.fbx
+!/Assets/DuskNext/Resources/DuskNextArt/DuskNextBlenderWorkshop.fbx.meta
 /Assets/DuskNext/Tests/
 /Assets/FPSWeaponPack/Models/
 /Assets/FPSWeaponPack/Textures/
