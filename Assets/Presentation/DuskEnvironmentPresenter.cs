@@ -41,8 +41,8 @@ namespace DuskPresentation
             }
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = 35f;
-            RenderSettings.fogEndDistance = Mathf.Clamp(state.VisibilityMeters * .82f, 45f, 3500f);
+            RenderSettings.fogStartDistance = 20f;
+            RenderSettings.fogEndDistance = Mathf.Clamp(state.VisibilityMeters * .62f, 45f, 3500f);
             Color nightFog = new Color(.050f, .062f, .082f);
             Color dayFog = Color.Lerp(new Color(.46f, .42f, .36f), solar.color * .5f, daylight * .65f);
             RenderSettings.fogColor = state.Kind == WeatherKind.Fog ? new Color(.34f, .35f, .34f) :

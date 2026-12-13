@@ -21,22 +21,22 @@ namespace DuskInfrastructure.Rendering
             public Color tint = new Color(1f, 0.78f, 0.48f, 1f);
 
             [Range(0f, 2f)]
-            public float intensity = 0.55f;
+            public float intensity = 0.85f;
 
             [Range(0.1f, 2f)]
             public float threshold = 0.75f;
 
             [Range(0.1f, 1.5f)]
-            public float density = 0.58f;
+            public float density = 0.75f;
 
             [Range(0.8f, 1f)]
             public float decay = 0.965f;
 
             [Range(0f, 4f)]
-            public float sunGlow = 0.8f;
+            public float sunGlow = 1.2f;
 
             [Range(0.25f, 3f)]
-            public float exposure = 1.15f;
+            public float exposure = 1.3f;
 
             [Range(0.5f, 2f)]
             public float sampleWeight = 1f;

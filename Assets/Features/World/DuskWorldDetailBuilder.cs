@@ -46,15 +46,15 @@ namespace DuskFeatures.World
                     if (random.NextFloat() < probability)
                     {
                         bool conifer = biome == BiomeKind.Highlands
-                            ? random.NextFloat() < .68f
-                            : stand > .48f && random.NextFloat() < .42f;
+                            ? random.NextFloat() < .78f
+                            : stand > .35f && random.NextFloat() < .60f;
                         float treeScale = random.Range(2.8f, 4.6f);
                         // Approved broadleaf FBX crowns render near-black (dark leaf
                         // texture x shadowed normals) and read as solid diamonds at
                         // close range; procedural broadleaf matches the pine styling.
                         var selectedTree = conifer ? approvedPine : null;
                         var instances = conifer && approvedPine != null ? approvedPineInstances : approvedTreeInstances;
-                        if (selectedTree != null && useApprovedTree && instances.Count < 96)
+                        if (selectedTree != null && useApprovedTree && instances.Count < 150)
                         {
                             float yaw = random.Range(0f, Mathf.PI * 2f);
                             float desiredHeight = conifer ? random.Range(8f, 13f) : random.Range(7f, 12.5f);
@@ -68,13 +68,13 @@ namespace DuskFeatures.World
                     else
                     {
                         float groundDetail = random.NextFloat();
-                        if (groundDetail < .09f)
+                        if (groundDetail < .07f)
                             AddRock(vertices, colors, triangles, localX, y, localZ, random.Range(.30f, .85f));
-                        else if (groundDetail < .27f)
-                            AddShrub(vertices, colors, triangles, localX, y, localZ, random.Range(.35f, .85f));
+                        else if (groundDetail < .34f)
+                            AddShrub(vertices, colors, triangles, localX, y, localZ, random.Range(.45f, 1.05f));
                     }
-                    if (density >= .22f && random.NextFloat() < .92f)
-                        AddGrassTuft(grassVertices, grassColors, grassTriangles, localX, y, localZ, random.Range(.45f, .95f), random);
+                    if (density >= .18f && random.NextFloat() < .97f)
+                        AddGrassTuft(grassVertices, grassColors, grassTriangles, localX, y, localZ, random.Range(.65f, 1.35f), random);
                 }
                 else if ((biome == BiomeKind.Meadow || biome == BiomeKind.Scrub) && random.NextFloat() < .32f)
                     AddShrub(vertices, colors, triangles, localX, y, localZ, random.Range(.35f, .80f));
@@ -158,7 +158,7 @@ namespace DuskFeatures.World
             {
                 float angle = random.Range(0f, Mathf.PI * 2f);
                 float width = .018f * size;
-                float height = random.Range(.18f, .42f) * size;
+                float height = random.Range(.30f, .62f) * size;
                 Vector3 right = new Vector3(Mathf.Cos(angle) * width, 0f, Mathf.Sin(angle) * width);
                 Vector3 root = new Vector3(x + random.Range(-.16f, .16f), y + .015f, z + random.Range(-.16f, .16f));
                 Vector3 lean = new Vector3(Mathf.Cos(angle + .8f), 0f, Mathf.Sin(angle + .8f)) * height * .28f;
@@ -167,8 +167,8 @@ namespace DuskFeatures.World
                 v.Add(root - right); v.Add(root + right); v.Add(middle + right * .55f);
                 v.Add(root - right); v.Add(middle + right * .55f); v.Add(middle - right * .55f);
                 v.Add(middle - right * .55f); v.Add(middle + right * .55f); v.Add(tip);
-                Color rootColor = new Color(.075f, .14f, .038f, 1f);
-                Color tipColor = new Color(.16f, .23f, .065f, 1f);
+                Color rootColor = new Color(.10f, .20f, .05f, 1f);
+                Color tipColor = new Color(.24f, .36f, .10f, 1f);
                 for (int vertex = 0; vertex < 9; vertex++) c.Add(Color.Lerp(rootColor, tipColor, vertex / 8f));
                 for (int triangle = 0; triangle < 9; triangle++) t.Add(start + triangle);
                 start += 9;
