@@ -1,6 +1,7 @@
 # DuskNextRuntime Sorumluluk Haritası (Faz 4 / P4-001, 13 Ara 2026)
 
 Dosya: `Assets/Presentation/Runtime/DuskNextRuntime.cs` — 2.250 satır, ~108 metot.
+**Güncelleme (13 Ara 2026):** Küme 7'nin tanılama bloğu (screenshot/self-test, ~320 satır) `DuskNextRuntime.Diagnostics.cs` dosyasına `partial class` olarak taşındı; ana dosya 1.930 satıra indi. Doğrulama: EditMode 109/109 + PlayMode 31/31 PASS.
 Bu belge büyük patlama refactor'ü için değil; fırsatçı (stranglerfig) çıkarmaların
 sırasını belirlemek için tutulur. Taşıma sırasında davranış değişmez; her adımda
 tam EditMode+PlayMode koşusu yeşil kalır.
@@ -15,7 +16,7 @@ tam EditMode+PlayMode koşusu yeşil kalır.
 | 4 | Dünya yükleme + çevrimdışı oyuncu | 472–895 | `LoadWorldRoutine`, legacy dünya/özellik temizliği, oyuncu görseli üretimi, `InitializeLocalPlayer`, ana `Update` | Yüksek (en büyük tek blok) |
 | 5 | Otorite tick + yayın | 896–975 | `TickAuthority`, `BroadcastState`, handler kaydı | Küme 6 ile birlikte |
 | 6 | **Sunucu otoriter işleme** | 976–1628 | Handler'lar (`HandleServer*`), silah/survival/hareket işleme, snapshot al/uygula/gönder (envanter, tehdit, oyuncu, kamp ateşi), `RebuildWorldForSeed` | **İlk çıkarma hedefi** (sorumluluk en yoğun bölge) |
-| 7 | Uzak oyuncu tick + tanılama | 1629–1955 | `TickRemotePlayers`, ekran görüntüsü yakalama (5 metot), `StartupSelfTest`, diagnostics logları | Geliştirme kodu — ayrı `DuskRuntimeDiagnostics` adayı |
+| 7 | Uzak oyuncu tick + tanılama | 1629–1955 | `TickRemotePlayers`, ekran görüntüsü yakalama (5 metot), `StartupSelfTest`, diagnostics logları | ✅ Tanılama kısmı `DuskNextRuntime.Diagnostics.cs`'ye taşındı (partial); `TickRemotePlayers` ana dosyada kaldı |
 | 8 | Kalıcılık geri yükleme | 1968–2037 | `RestorePersistedState`, `CreateSnapshot`, `Save/Load` | Küme 6 ile birlikte snapshot modülü |
 | 9 | Admin hava/zaman | 2038–2250 | `SetAdminFreezeTime/TimeOfDay/Weather`, override temizleme, weather cycle ilerletme | Bağımsız aday: `DuskAdminWeatherController` |
 

@@ -134,7 +134,7 @@ Kullanıcı kuralı: **GB'lık veya toplu indirme/yükleme gerektiren hiçbir ad
 |---|---|---|---|
 | P4-001 | Sorumluluk haritası (dispatch / snapshot / admin / intent / diagnostics) | Harita dokümante | S |
 
-**P4-001 tamam (13 Ara 2026):** [`docs/RUNTIME-MAP.md`](RUNTIME-MAP.md) — 9 küme, satır aralıkları ve stranglerfig çıkarma sırası (önce tanılama bloğu, sonra admin hava/zaman, sonra snapshot, en son dünya yükleme). P4-002 fırsatçı politika olarak sürüyor; bağımsız büyük refactor yapılmaz.
+**P4-001 tamam (13 Ara 2026):** [`docs/RUNTIME-MAP.md`](RUNTIME-MAP.md) — 9 küme, satır aralıkları ve stranglerfig çıkarma sırası (önce tanılama bloğu, sonra admin hava/zaman, sonra snapshot, en son dünya yükleme). P4-002 fırsatçı politika olarak sürüyor; bağımsız büyük refactor yapılmaz. **İlk çıkarma yapıldı (13 Ara 2026):** tanılama/screenshot/self-test bloğu (~320 satır) `DuskNextRuntime.Diagnostics.cs` partial dosyasına taşındı; ana dosya 2.250 → 1.930 satır; doğrulama 109/109 + 31/31 PASS.
 | P4-002 | Her yeni özellik değişikliğinde ilgili Handle/Apply grubunu modüle taşı (stranglerfig) | Faz sonu `DuskNextRuntime` belirgin küçülmüş; testler yeşil | L (yayılmış) |
 
 ### Faz 5 — Doğrulama derinleştirme (P1-P2)
