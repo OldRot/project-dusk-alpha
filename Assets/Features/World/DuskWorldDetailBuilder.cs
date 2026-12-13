@@ -23,8 +23,11 @@ namespace DuskFeatures.World
             var random = new DuskRandom(seed);
             for (int i = 0; i < sampleCount; i++)
             {
-                float wx = cx * 128f + random.Range(-63f, 63f);
-                float wz = cz * 128f + random.Range(-63f, 63f);
+                // Props belong to the chunk whose bounds contain them. Sampling
+                // -63..63 shifted every chunk by 64 m and left vegetation-free
+                // strips along the nominal chunk boundaries.
+                float wx = cx * 128f + random.Range(0f, 128f);
+                float wz = cz * 128f + random.Range(0f, 128f);
                 // Only the immediate player clearing is empty. The former 120 m
                 // protected radius removed every tree around the opening and made
                 // the spawn look like a desert.

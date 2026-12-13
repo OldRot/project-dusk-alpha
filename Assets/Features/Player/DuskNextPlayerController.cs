@@ -78,8 +78,11 @@ namespace DuskFeatures.Player
 
         private void Update()
         {
-            // While the world streams behind the loading screen or Admin menu is open, pause movement.
-            if (!LocalControl || RuntimeIsLoading || (bool)(Type.GetType("DuskPresentation.Menus.DuskAdminWorldMenu, Presentation")?.GetProperty("IsOpen")?.GetValue(null) ?? false)) return;
+            // While the world streams behind the loading screen or any full-screen
+            // overlay is open, pause movement and player hotkeys.
+            if (!LocalControl || RuntimeIsLoading ||
+                (bool)(Type.GetType("DuskPresentation.Menus.DuskAdminWorldMenu, Presentation")?.GetProperty("IsOpen")?.GetValue(null) ?? false) ||
+                IsGameplayOverlayOpen()) return;
             if (Input.GetKeyDown(KeyCode.L)) flashlight.Toggle();
             float x = Input.GetAxisRaw("Horizontal");
             float z = Input.GetAxisRaw("Vertical");
@@ -121,6 +124,8 @@ namespace DuskFeatures.Player
                 NetworkClient.connection.Send(new DuskInputMessage { MoveX = x, MoveZ = z, Sprint = sprintIntent, Yaw = viewYaw, Sequence = sequence }, DuskInfrastructure.Networking.DuskNextNetworkProtocol.ReliableChannel);
             }
         }
+
+        private static bool IsGameplayOverlayOpen() => DuskCore.Runtime.DuskOverlayState.AnyGameplayOverlayOpen;
 
         private static bool RuntimeIsLoading
         {

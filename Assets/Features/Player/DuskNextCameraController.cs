@@ -16,6 +16,7 @@ namespace DuskFeatures.Player
         private Camera viewCamera;
         private DuskFeatures.Player.DuskNextPlayerController player;
         private float pitch;
+        private bool overlayWasOpen;
         private float baseFieldOfView;
         private bool subscribedToLoadingEvents;
         private float aimSensitivityScale = 1f;
@@ -163,13 +164,25 @@ namespace DuskFeatures.Player
             bool adminOpen = (bool)(Type.GetType("DuskPresentation.Menus.DuskAdminWorldMenu, Presentation")?.GetProperty("IsOpen")?.GetValue(null) ?? false);
             bool inventoryOpen = IsOverlayOpen("DuskPresentation.Menus.DuskNextInventoryPanel, Presentation");
             bool mapOpen = IsOverlayOpen("DuskPresentation.Menus.DuskNextMapPanel, Presentation");
-            if (adminOpen || inventoryOpen || mapOpen)
+            bool overlayOpen = adminOpen || inventoryOpen || mapOpen;
+            if (overlayOpen)
             {
+                overlayWasOpen = true;
                 if (Cursor.lockState != CursorLockMode.None || !Cursor.visible)
                 {
                     Cursor.lockState = CursorLockMode.None;
                     Cursor.visible = true;
                 }
+                return;
+            }
+
+            // Restore the game cursor after an overlay closes. This transition
+            // is handled before the Escape branch so the same key press cannot
+            // immediately unlock the cursor again.
+            if (overlayWasOpen)
+            {
+                overlayWasOpen = false;
+                LockCursor();
                 return;
             }
 

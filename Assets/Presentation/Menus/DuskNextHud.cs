@@ -1,4 +1,5 @@
 using DuskInfrastructure.Runtime;
+using DuskCore.Runtime;
 using DuskFeatures.Player;
 using DuskFeatures.Combat;
 using TMPro;
@@ -95,7 +96,9 @@ namespace DuskPresentation.Menus
             if (view == null) view = FindAnyObjectByType<DuskFeatures.Player.DuskNextCameraController>();
             if (weapon == null) weapon = FindAnyObjectByType<DuskFirstPersonWeapon>();
             if (titleScreen == null) titleScreen = FindAnyObjectByType<DuskNextTitleScreen>();
-            bool visible = runtime != null && runtime.HasLocalPlayer && (titleScreen == null || !titleScreen.IsVisible);
+            bool adminOpen = (bool)(System.Type.GetType("DuskPresentation.Menus.DuskAdminWorldMenu, Presentation")?.GetProperty("IsOpen")?.GetValue(null) ?? false);
+            bool visible = runtime != null && runtime.HasLocalPlayer && !adminOpen &&
+                !DuskOverlayState.AnyGameplayOverlayOpen && (titleScreen == null || !titleScreen.IsVisible);
             if (root.activeSelf != visible) root.SetActive(visible);
             if (!visible) return;
 

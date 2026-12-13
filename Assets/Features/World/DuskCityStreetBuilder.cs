@@ -12,7 +12,7 @@ namespace DuskFeatures.World
         private const float SidewalkWidth = .9f;
         private const float RoadOffset = .12f;
         private const float SidewalkOffset = .22f;
-        private const float PaintOffset = .16f;
+        private const float PaintOffset = .20f;
 
         public static MeshFilter Build(Transform parent, DuskWorldGenerator generator, int chunkX, int chunkZ)
         {
@@ -35,6 +35,8 @@ namespace DuskFeatures.World
             var paint = new List<int>();
             var verticalDashes = new HashSet<Vector4>();
             var horizontalDashes = new HashSet<Vector4>();
+            var verticalEdgeLines = new HashSet<Vector4>();
+            var horizontalEdgeLines = new HashSet<Vector4>();
             // Props (stone walls, utility poles, sagging wires) in chunk-local space.
             var propVertices = new List<Vector3>();
             var propUv = new List<Vector2>();
@@ -70,7 +72,8 @@ namespace DuskFeatures.World
                         worldX + CellSize - insetEast, worldZ + CellSize, false);
 
                     AddLaneDashes(vertices, uv, paint, generator, parentPosition,
-                        worldX + CellSize * .5f, worldZ + CellSize * .5f, verticalDashes, horizontalDashes);
+                        worldX + CellSize * .5f, worldZ + CellSize * .5f,
+                        verticalDashes, horizontalDashes, verticalEdgeLines, horizontalEdgeLines);
 
                     // Stone frontage walls along street edges (gaps at driveways).
                     int cellHash = (int)(((uint)((chunkX * 64 + x) * 73856093) ^ (uint)((chunkZ * 64 + z) * 19349663)) & 7u);
@@ -189,7 +192,7 @@ namespace DuskFeatures.World
             {
                 LoadMaterial("Asphalt", new Color(.13f, .14f, .15f)),
                 LoadMaterial("Stone", new Color(.31f, .30f, .27f)),
-                LoadMaterial("RoadMarking", new Color(.78f, .70f, .48f))
+                LoadMaterial("RoadMarking", new Color(.88f, .84f, .72f))
             };
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = true;
@@ -227,7 +230,8 @@ namespace DuskFeatures.World
 
         private static void AddLaneDashes(List<Vector3> vertices, List<Vector2> uv, List<int> paint,
             DuskWorldGenerator generator, Vector3 parentPosition, float x, float z,
-            HashSet<Vector4> verticalDashes, HashSet<Vector4> horizontalDashes)
+            HashSet<Vector4> verticalDashes, HashSet<Vector4> horizontalDashes,
+            HashSet<Vector4> verticalEdgeLines, HashSet<Vector4> horizontalEdgeLines)
         {
             if (!DuskCityLayout.TryGetDistrict(generator.Seed, x, z, out DuskCityDistrict district)) return;
             Vector2 local = DuskCityLayout.WorldToLocal(district, new Vector2(x, z));
@@ -243,7 +247,20 @@ namespace DuskFeatures.World
                 Vector3 world = DuskCityLayout.LocalToWorld(district, new Vector2(centerX, dashCenter));
                 if (verticalDashes.Add(key) && IsRoad(generator, world.x, world.z))
                     AddOrientedQuad(vertices, uv, paint, generator, parentPosition, world,
-                        Quaternion.Euler(0f, -district.Rotation * Mathf.Rad2Deg, 0f), .18f, 3.4f);
+                        Quaternion.Euler(0f, -district.Rotation * Mathf.Rad2Deg, 0f), .22f, 3.8f);
+
+                // Near-continuous edge lines, built in the same local street
+                // frame so they remain straight across rotated districts.
+                float edgeOffset = DuskCityLayout.StreetWidth * .5f - .42f;
+                for (int edge = -1; edge <= 1; edge += 2)
+                {
+                    var edgeKey = new Vector4(centerX, dashIndex, edge, 0f);
+                    Vector3 edgeWorld = DuskCityLayout.LocalToWorld(district,
+                        new Vector2(centerX + edge * edgeOffset, dashCenter));
+                    if (verticalEdgeLines.Add(edgeKey) && IsRoad(generator, edgeWorld.x, edgeWorld.z))
+                        AddOrientedQuad(vertices, uv, paint, generator, parentPosition, edgeWorld,
+                            Quaternion.Euler(0f, -district.Rotation * Mathf.Rad2Deg, 0f), .13f, 7.35f);
+                }
             }
             dashIndex = Mathf.Floor(local.x / 8f);
             dashCenter = dashIndex * 8f + 2f;
@@ -253,28 +270,52 @@ namespace DuskFeatures.World
                 Vector3 world = DuskCityLayout.LocalToWorld(district, new Vector2(dashCenter, centerZ));
                 if (horizontalDashes.Add(key) && IsRoad(generator, world.x, world.z))
                     AddOrientedQuad(vertices, uv, paint, generator, parentPosition, world,
-                        Quaternion.Euler(0f, -district.Rotation * Mathf.Rad2Deg + 90f, 0f), .18f, 3.4f);
+                        Quaternion.Euler(0f, -district.Rotation * Mathf.Rad2Deg + 90f, 0f), .22f, 3.8f);
+
+                float edgeOffset = DuskCityLayout.StreetWidth * .5f - .42f;
+                for (int edge = -1; edge <= 1; edge += 2)
+                {
+                    var edgeKey = new Vector4(centerZ, dashIndex, edge, 1f);
+                    Vector3 edgeWorld = DuskCityLayout.LocalToWorld(district,
+                        new Vector2(dashCenter, centerZ + edge * edgeOffset));
+                    if (horizontalEdgeLines.Add(edgeKey) && IsRoad(generator, edgeWorld.x, edgeWorld.z))
+                        AddOrientedQuad(vertices, uv, paint, generator, parentPosition, edgeWorld,
+                            Quaternion.Euler(0f, -district.Rotation * Mathf.Rad2Deg + 90f, 0f), .13f, 7.35f);
+                }
             }
         }
 
         private static void AddOrientedQuad(List<Vector3> vertices, List<Vector2> uv, List<int> triangles,
             DuskWorldGenerator generator, Vector3 parentPosition, Vector3 center, Quaternion rotation, float width, float length)
         {
+            // Subdivide long markings so every vertex follows the terrain. A
+            // single 7 m quad could chord below the analytic surface and vanish
+            // beneath the rendered terrain mesh.
+            int segments = Mathf.Max(1, Mathf.CeilToInt(length / 1.8f));
             int start = vertices.Count;
-            Vector3[] corners =
+            Vector3 forward = rotation * Vector3.forward;
+            Vector3 right = rotation * Vector3.right;
+            for (int segment = 0; segment <= segments; segment++)
             {
-                new Vector3(-width * .5f, 0f, -length * .5f), new Vector3(width * .5f, 0f, -length * .5f),
-                new Vector3(width * .5f, 0f, length * .5f), new Vector3(-width * .5f, 0f, length * .5f)
-            };
-            for (int i = 0; i < corners.Length; i++)
-            {
-                Vector3 world = center + rotation * corners[i];
-                world.y = generator.Height(world.x, world.z) + PaintOffset;
-                vertices.Add(world - parentPosition);
-                uv.Add(new Vector2(world.x, world.z));
+                float along = Mathf.Lerp(-length * .5f, length * .5f, segment / (float)segments);
+                for (int side = 0; side < 2; side++)
+                {
+                    float lateral = (side == 0 ? -width * .5f : width * .5f);
+                    Vector3 world = center + forward * along + right * lateral;
+                    world.y = generator.Height(world.x, world.z) + PaintOffset;
+                    vertices.Add(world - parentPosition);
+                    uv.Add(new Vector2(world.x, world.z));
+                }
             }
-            triangles.Add(start); triangles.Add(start + 2); triangles.Add(start + 1);
-            triangles.Add(start); triangles.Add(start + 3); triangles.Add(start + 2);
+            for (int segment = 0; segment < segments; segment++)
+            {
+                int a = start + segment * 2;
+                int b = a + 1;
+                int c = a + 2;
+                int d = a + 3;
+                triangles.Add(a); triangles.Add(d); triangles.Add(b);
+                triangles.Add(a); triangles.Add(c); triangles.Add(d);
+            }
         }
 
         private static void AddGroundQuad(List<Vector3> vertices, List<Vector2> uv, List<int> triangles,
@@ -400,7 +441,11 @@ namespace DuskFeatures.World
             Material material = Resources.Load<Material>("DuskRealism/" + resourceName);
             if (material != null) return material;
             Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            return new Material(shader) { name = "Dusk Street " + resourceName, color = fallbackColor };
+            var runtimeMaterial = new Material(shader) { name = "Dusk Street " + resourceName };
+            if (runtimeMaterial.HasProperty("_BaseColor")) runtimeMaterial.SetColor("_BaseColor", fallbackColor);
+            if (runtimeMaterial.HasProperty("_Color")) runtimeMaterial.SetColor("_Color", fallbackColor);
+            runtimeMaterial.color = fallbackColor;
+            return runtimeMaterial;
         }
     }
 }

@@ -12,7 +12,7 @@ namespace DuskFeatures.World
     public sealed class DuskWorldRenderer : MonoBehaviour, IDuskWorldRenderer
     {
         private const int ChunkSize = 128;
-        private const int Resolution = 32; // Reduced from 48 to 32 for faster mesh generation (1089 vs 2401 vertices)
+        private const int Resolution = 48; // 2401 verts/chunk at 2.67 m spacing: smoother silhouettes under low sun (Sons-style terrain read)
         private const int ViewDistance = 5;
         public const int PlayableChunkTotal = 9;
         private const int PlayableChunkRadius = 1;
@@ -141,6 +141,10 @@ namespace DuskFeatures.World
             if (waterMaterial.HasProperty("_Smoothness")) waterMaterial.SetFloat("_Smoothness", .92f);
             if (waterMaterial.HasProperty("_BaseColor")) waterMaterial.SetColor("_BaseColor", new Color(.07f, .28f, .32f, .68f));
             if (waterMaterial.HasProperty("_ZWrite")) waterMaterial.SetFloat("_ZWrite", 0f);
+            if (waterMaterial.HasProperty("_SrcBlend")) waterMaterial.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            if (waterMaterial.HasProperty("_DstBlend")) waterMaterial.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            waterMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            waterMaterial.DisableKeyword("_ALPHATEST_ON");
             waterMaterial.renderQueue = 3000;
         }
 
@@ -366,30 +370,55 @@ namespace DuskFeatures.World
 
         private void BuildTerrain(Transform root, int cx, int cz)
         {
-            int vertices = (Resolution + 1) * (Resolution + 1);
+            int rowSize = Resolution + 1;
+            int vertices = rowSize * rowSize;
             var mesh = new Mesh { name = $"Terrain_{cx}_{cz}" };
             mesh.indexFormat = vertices > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
             var points = new Vector3[vertices]; var colors = new Color[vertices]; var uvs = new Vector2[vertices];
+            var normals = new Vector3[vertices]; var heights = new float[vertices];
+            float spacing = ChunkSize / (float)Resolution;
+
+            // Sample the height field once per grid vertex. Slope and normals are
+            // derived from the same samples, avoiding five extra Height calls per
+            // vertex while keeping neighbouring chunks' edge normals identical.
             for (int z = 0; z <= Resolution; z++)
-                for (int x = 0; x <= Resolution; x++)
-                {
-                    int index = z * (Resolution + 1) + x;
-                    float wx = cx * ChunkSize + x * ChunkSize / Resolution;
-                    float wz = cz * ChunkSize + z * ChunkSize / Resolution;
-                    float y = generator.Height(wx, wz);
-                    points[index] = new Vector3(x * ChunkSize / Resolution, y, z * ChunkSize / Resolution);
-                    uvs[index] = new Vector2(x / (float)Resolution, z / (float)Resolution);
-                    colors[index] = BiomeColor(generator.Biome(wx, wz), generator.IsRoad(wx, wz), generator.IsNavigableTrail(wx, wz), wx, wz, y);
-                }
+            for (int x = 0; x <= Resolution; x++)
+            {
+                int index = z * rowSize + x;
+                float wx = cx * ChunkSize + x * spacing;
+                float wz = cz * ChunkSize + z * spacing;
+                heights[index] = generator.Height(wx, wz);
+            }
+
+            for (int z = 0; z <= Resolution; z++)
+            for (int x = 0; x <= Resolution; x++)
+            {
+                int index = z * rowSize + x;
+                float wx = cx * ChunkSize + x * spacing;
+                float wz = cz * ChunkSize + z * spacing;
+                float y = heights[index];
+                points[index] = new Vector3(x * spacing, y, z * spacing);
+                uvs[index] = new Vector2(x / (float)Resolution, z / (float)Resolution);
+
+                float left = x > 0 ? heights[index - 1] : generator.Height(wx - spacing, wz);
+                float right = x < Resolution ? heights[index + 1] : generator.Height(wx + spacing, wz);
+                float back = z > 0 ? heights[index - rowSize] : generator.Height(wx, wz - spacing);
+                float front = z < Resolution ? heights[index + rowSize] : generator.Height(wx, wz + spacing);
+                float gradientX = (right - left) / (spacing * 2f);
+                float gradientZ = (front - back) / (spacing * 2f);
+                float slope = Mathf.Sqrt(gradientX * gradientX + gradientZ * gradientZ);
+                normals[index] = new Vector3(-gradientX, 1f, -gradientZ).normalized;
+                colors[index] = BiomeColor(generator.Biome(wx, wz), generator.IsRoad(wx, wz), generator.IsNavigableTrail(wx, wz), wx, wz, y, slope);
+            }
             var triangles = new int[Resolution * Resolution * 6]; int t = 0;
             for (int z = 0; z < Resolution; z++) for (int x = 0; x < Resolution; x++)
             {
-                int a = z * (Resolution + 1) + x, b = a + 1, c = a + Resolution + 1, d = c + 1;
+                int a = z * rowSize + x, b = a + 1, c = a + rowSize, d = c + 1;
                 triangles[t++] = a; triangles[t++] = c; triangles[t++] = b;
                 triangles[t++] = b; triangles[t++] = c; triangles[t++] = d;
             }
-            mesh.vertices = points; mesh.colors = colors; mesh.uv = uvs; mesh.triangles = triangles;
-            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            mesh.vertices = points; mesh.colors = colors; mesh.uv = uvs; mesh.normals = normals; mesh.triangles = triangles;
+            mesh.RecalculateBounds();
             var filter = root.gameObject.AddComponent<MeshFilter>(); filter.sharedMesh = mesh;
             var renderer = root.gameObject.AddComponent<MeshRenderer>(); renderer.sharedMaterial = terrainMaterial;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
@@ -543,15 +572,21 @@ namespace DuskFeatures.World
                 if (DuskSpawnProtection.IsProtected(x, z)) continue;
                 bool wetland = generator.IsWetland(x, z);
                 if (!wetland && !generator.IsSettlement(x, z) && !generator.IsRoad(x, z)) continue;
-                float ground = generator.Height(x, z);
                 if (wetland)
                 {
-                    GameObject pool = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    pool.name = "WetlandPool"; pool.transform.SetParent(transform, false);
-                    pool.transform.position = new Vector3(x, ground + .18f, z);
-                    pool.transform.localScale = new Vector3(32f, .12f, 24f);
-                    pool.GetComponent<Renderer>().sharedMaterial = waterMaterial;
-                    Destroy(pool.GetComponent<Collider>());
+                    // A terrain-conforming surface disc replaces the old scaled
+                    // cylinder. Cylinders exposed a vertical wall around every
+                    // pool and could float above or cut through the shoreline.
+                    float poolRadiusX = 13f + (i % 5) * 1.5f;
+                    float poolRadiusZ = 9f + (i % 4) * 1.5f;
+                    GameObject pool = new GameObject("WetlandPool");
+                    pool.transform.SetParent(transform, false);
+                    pool.transform.position = new Vector3(x, generator.Height(x, z) + .12f, z);
+                    Mesh poolMesh = CreateWetlandPoolMesh(poolRadiusX, poolRadiusZ);
+                    pool.AddComponent<MeshFilter>().sharedMesh = poolMesh;
+                    MeshRenderer poolRenderer = pool.AddComponent<MeshRenderer>();
+                    poolRenderer.sharedMaterial = waterMaterial;
+                    poolRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     infrastructureObjects.Add(pool);
                 }
                 // The protected spawn reservation intentionally has no
@@ -559,7 +594,34 @@ namespace DuskFeatures.World
             }
         }
 
-        private static Color BiomeColor(BiomeKind biome, bool road, bool trail, float x, float z, float height)
+        private static Mesh CreateWetlandPoolMesh(float radiusX, float radiusZ)
+        {
+            const int segments = 28;
+            var vertices = new Vector3[segments + 1];
+            var triangles = new int[segments * 3];
+            vertices[0] = Vector3.zero;
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = i / (float)segments * Mathf.PI * 2f;
+                vertices[i + 1] = new Vector3(Mathf.Cos(angle) * radiusX, 0f, Mathf.Sin(angle) * radiusZ);
+            }
+            for (int i = 0; i < segments; i++)
+            {
+                int current = i + 1;
+                int next = (i + 1) % segments + 1;
+                triangles[i * 3] = 0;
+                triangles[i * 3 + 1] = next;
+                triangles[i * 3 + 2] = current;
+            }
+            var mesh = new Mesh { name = "Wetland Pool Surface" };
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Color BiomeColor(BiomeKind biome, bool road, bool trail, float x, float z, float height, float slope = 0f)
         {
             float broadVariation = Mathf.PerlinNoise(x * .012f + 7.3f, z * .012f - 4.1f);
             float fineVariation = Mathf.PerlinNoise(x * .085f - 2.7f, z * .085f + 8.6f);
@@ -578,7 +640,9 @@ namespace DuskFeatures.World
                 BiomeKind.Highlands => new Color(.16f, .205f, .12f),
                 _ => new Color(.15f, .20f, .11f)
             };
-            float exposedRock = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(130f, 290f, height)) * .45f;
+            float exposedRock = Mathf.Max(
+                Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(130f, 290f, height)) * .45f,
+                Mathf.SmoothStep(.45f, 1.15f, slope) * .6f);
             color = Color.Lerp(color, new Color(.34f, .33f, .29f), exposedRock);
             return new Color(Mathf.Clamp01(color.r * variation * 1.08f), Mathf.Clamp01(color.g * variation * 1.05f), Mathf.Clamp01(color.b * variation * 1.02f), 1f);
         }

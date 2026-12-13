@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DuskCore.Types;
+using DuskCore.Runtime;
 using DuskFeatures.Player;
 using TMPro;
 using UnityEngine;
@@ -76,9 +77,15 @@ namespace DuskPresentation.Menus
         public void SetOpen(bool value)
         {
             open = value;
+            DuskOverlayState.SetInventoryOpen(open);
             if (root != null) root.SetActive(open);
             if (open)
             {
+                // Map and inventory are mutually exclusive. Closing the map
+                // while the inventory is already marked open prevents a brief
+                // cursor-lock flicker between the two screens.
+                DuskNextMapPanel map = FindAnyObjectByType<DuskNextMapPanel>();
+                if (map != null && map.IsOpen) map.SetOpen(false);
                 RefreshInventory();
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
@@ -272,7 +279,11 @@ namespace DuskPresentation.Menus
 
         private void OnDisable() => UnsubscribeInventory();
 
-        private void OnDestroy() => UnsubscribeInventory();
+        private void OnDestroy()
+        {
+            UnsubscribeInventory();
+            if (open) DuskOverlayState.SetInventoryOpen(false);
+        }
 
         private void RefreshInventory()
         {

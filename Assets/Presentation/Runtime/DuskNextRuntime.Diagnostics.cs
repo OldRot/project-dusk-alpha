@@ -168,6 +168,20 @@ namespace DuskInfrastructure.Runtime
             if (flashlightRequested) yield return new WaitForSeconds(.15f);
             yield return null;
 
+            // Automated captures must not inherit a mouse-driven pitch from the
+            // desktop session. A small downward pitch frames the terrain instead
+            // of producing an all-sky verification image.
+            DuskFeatures.Player.DuskNextCameraController captureView =
+                controller != null ? controller.GetComponent<DuskFeatures.Player.DuskNextCameraController>() : null;
+            captureView?.SetViewAngles(0f, 6f);
+            yield return null;
+
+            Camera captureCamera = Camera.main;
+            Debug.Log("[DuskNext SpawnShot] player=" + (playerTransform != null ? playerTransform.position.ToString("F2") : "<null>")
+                + " camera=" + (captureCamera != null ? captureCamera.transform.position.ToString("F2") : "<null>")
+                + " cameraEuler=" + (captureCamera != null ? captureCamera.transform.eulerAngles.ToString("F1") : "<null>")
+                + " pitch=" + (captureView != null ? captureView.ViewPitch.ToString("F1") : "<null>"));
+
             int protectedRenderers = 0;
             Renderer[] renderers = FindObjectsByType<Renderer>(FindObjectsInactive.Exclude);
             for (int i = 0; i < renderers.Length; i++)
@@ -199,6 +213,42 @@ namespace DuskInfrastructure.Runtime
             Debug.Log("[DuskNext] Spawn verification screenshot: " + path);
             yield return null;
             Application.Quit(started && flashlightReady ? 0 : 1);
+        }
+
+        private System.Collections.IEnumerator CaptureMapScreenshot(bool localMode)
+        {
+            yield return null;
+            DuskPresentation.Menus.DuskNextTitleScreen menu = FindAnyObjectByType<DuskPresentation.Menus.DuskNextTitleScreen>();
+            if (menu != null) menu.Hide();
+            bool started = StartOffline();
+            Clock = DuskGameClock.Start(1, 1020f);
+            Weather = weatherSimulation.State;
+            environment ??= FindObjectsByType(typeof(MonoBehaviour)).FirstOrDefault(x => (x.GetType().FullName ?? "").Contains("DuskEnvironmentPresenter")) as MonoBehaviour;
+            (environment as IDuskEnvironmentPresenter)?.Apply(Weather, Clock);
+            (worldRenderer as IDuskWorldRenderer)?.RebuildVisibleChunks(true);
+            (worldRenderer as IDuskWorldRenderer)?.CompleteStreaming();
+            yield return null;
+
+            DuskPresentation.Menus.DuskNextMapPanel map = FindAnyObjectByType<DuskPresentation.Menus.DuskNextMapPanel>();
+            if (map == null)
+            {
+                Debug.LogError("[DuskNext MapShot] Map panel missing");
+                Application.Quit(1);
+                yield break;
+            }
+            map.SetOpen(true);
+            if (localMode) map.SetMode(1);
+            for (int i = 0; i < 4; i++) yield return new WaitForEndOfFrame();
+            Debug.Log("[DuskNext MapShot] RESULT open=" + map.IsOpen + " mode=" + map.Mode + " player=" +
+                (playerTransform != null ? playerTransform.position.ToString("F1") : "<null>"));
+
+            string fileName = localMode ? "local-map-verification.png" : "map-verification.png";
+            string path = System.IO.Path.Combine(Application.persistentDataPath, "dusk-next", fileName);
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+            ScreenCapture.CaptureScreenshot(path);
+            Debug.Log("[DuskNext] Map verification screenshot: " + path);
+            yield return null;
+            Application.Quit(started ? 0 : 1);
         }
 
         private Vector2 FindNearestCityCenter()

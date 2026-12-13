@@ -53,6 +53,7 @@ namespace DuskFeatures.Player
             TickCampfires(Time.deltaTime);
             if (runtime == null || !runtime.HasLocalPlayer) return;
             if ((bool)(Type.GetType("DuskPresentation.Menus.DuskAdminWorldMenu, Presentation")?.GetProperty("IsOpen")?.GetValue(null) ?? false)) return;
+            if (IsGameplayOverlayOpen()) return;
             if (player == null) player = runtime.LocalPlayerTransform;
             if (player == null) return;
             UpdateContextHint();
@@ -64,7 +65,7 @@ namespace DuskFeatures.Player
             if (Input.GetKeyDown(KeyCode.C)) DrinkWater();
             if (Input.GetKeyDown(KeyCode.G)) EatFood();
             if (Input.GetKeyDown(KeyCode.B)) BuildFire();
-            if (Input.GetKeyDown(KeyCode.M)) CraftMedicine();
+            if (Input.GetKeyDown(KeyCode.K)) CraftMedicine();
             if (Input.GetKeyDown(KeyCode.J)) CraftBandage();
             if (Input.GetKeyDown(KeyCode.Y)) CraftWaterFilter();
             if (Input.GetKeyDown(KeyCode.V)) RepairTools();
@@ -72,6 +73,8 @@ namespace DuskFeatures.Player
             if (Input.GetKeyDown(KeyCode.X)) Rest();
             if (Input.anyKeyDown) contextMessageUntil = Time.time + 4f;
         }
+
+        private static bool IsGameplayOverlayOpen() => DuskCore.Runtime.DuskOverlayState.AnyGameplayOverlayOpen;
 
         public bool TryEnterNearbyVehicle()
         {

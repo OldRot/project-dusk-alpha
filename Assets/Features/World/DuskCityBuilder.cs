@@ -117,16 +117,19 @@ namespace DuskFeatures.World
             // The full plot grid is used inside the core. At the fringe a few
             // plots remain vacant, producing a natural dense-to-open gradient.
             if (centerFactor < .42f && (hash01(plotHash, 8u) & 3u) == 0u) return false;
-            float floors = 2f + Mathf.Floor(Hash01(plotHash, 3u) * (3f + centerFactor * 4f));
-            float floorHeight = 3.25f;
-            float width = Mathf.Lerp(15f, 30f, Hash01(plotHash, 4u));
-            float depth = Mathf.Lerp(14f, 27f, Hash01(plotHash, 5u));
+            // Low-rise Anatolian town fabric: two to four storeys, deep tiled
+            // eaves and restrained upper-floor balconies. Tall generic office
+            // blocks made the districts read like a modern business park.
+            float floors = 2f + Mathf.Floor(Hash01(plotHash, 3u) * (1.8f + centerFactor * 1.2f));
+            float floorHeight = 3.15f;
+            float width = Mathf.Lerp(13f, 25f, Hash01(plotHash, 4u));
+            float depth = Mathf.Lerp(12f, 23f, Hash01(plotHash, 5u));
             float rotation = district.Rotation + (Hash01(plotHash, 6u) - .5f) * .14f;
             float height = floors * floorHeight;
-            float foundationHeight = 1.8f;
+            float foundationHeight = 1.6f;
             Vector3 center = new Vector3(local.x, ground + foundationHeight * .5f + height * .5f, local.y);
             Color facade = FacadeColor(plotHash, centerFactor);
-            Color roof = Color.Lerp(facade, new Color(.40f, .31f, .24f), .72f);
+            Color roof = Color.Lerp(facade, new Color(.48f, .205f, .105f), .72f);
 
             if (village != null && village.IsValid && villageInstances != null)
             {
@@ -175,6 +178,30 @@ namespace DuskFeatures.World
                 float y = ground + floorHeight * (row + .72f);
                 AddWindowBand(visuals, new Vector3(local.x, y, local.y), width, depth, rotation, plotHash, row);
             }
+            // A restrained timber balcony is common on upper floors of Turkish
+            // town houses. It is visual-only and does not enlarge the solid
+            // collision shell.
+            if (floors >= 3f && Hash01(plotHash, 13u) < .58f)
+            {
+                float balconyY = ground + floorHeight * (floors - 1.42f);
+                float balconyWidth = width * .58f;
+                Vector3 balconyCenter = RotateOffset(new Vector3(local.x, balconyY, local.y),
+                    new Vector3(0f, 0f, -depth * .5f - .58f), rotation);
+                AddBox(visuals, balconyCenter, new Vector3(balconyWidth, .16f, 1.25f), rotation,
+                    new Color(.22f, .16f, .105f));
+                Vector3 railCenter = RotateOffset(new Vector3(local.x, balconyY + .82f, local.y),
+                    new Vector3(0f, 0f, -depth * .5f - 1.13f), rotation);
+                AddBox(visuals, railCenter, new Vector3(balconyWidth, .10f, .10f), rotation,
+                    new Color(.17f, .115f, .075f));
+                for (int post = -2; post <= 2; post++)
+                {
+                    Vector3 postCenter = RotateOffset(new Vector3(local.x, balconyY + .46f, local.y),
+                        new Vector3(post * balconyWidth * .22f, 0f, -depth * .5f - 1.13f), rotation);
+                    AddBox(visuals, postCenter, new Vector3(.085f, .72f, .085f), rotation,
+                        new Color(.17f, .115f, .075f));
+                }
+            }
+
             // Door on the front face (+ porch roof above it).
             Vector3 doorCenter = RotateOffset(new Vector3(local.x, ground + 1.15f, local.y),
                 new Vector3(0f, 0f, -depth * .5f - .04f), rotation);
@@ -237,28 +264,75 @@ namespace DuskFeatures.World
 
         // Pitched prism roof: ridge along local X, slopes falling to ±Z eaves,
         // triangular gables at ±X ends. baseCenter is the eave line center.
+        // The two roof planes are closed, thick panels instead of single-sided
+        // triangles. A single triangular slope was fragile in URP: depending on
+        // the chunk's view angle it could be back-face culled and read as a dark
+        // detached spike floating above the building.
         private static void AddGableRoof(MeshBuffer buffer, Vector3 baseCenter, float width, float depth, float roofHeight, float rotation, Color color)
         {
             Vector3 right = new Vector3(Mathf.Cos(rotation), 0f, Mathf.Sin(rotation));
             Vector3 forward = new Vector3(-Mathf.Sin(rotation), 0f, Mathf.Cos(rotation));
             Vector3 P(Vector3 local) => baseCenter + right * local.x + Vector3.up * local.y + forward * local.z;
             float hx = width * .5f, hz = depth * .5f;
+            float panelLength = Mathf.Sqrt(roofHeight * roofHeight + hz * hz);
+            const float thickness = .24f;
+
+            // Back slope (-Z eave to ridge). The outward normal points up and -Z.
+            Vector3 backNormal = (Vector3.up * hz - forward * roofHeight).normalized;
+            Vector3 backOuterCenter = P(new Vector3(0f, roofHeight * .5f, -hz * .5f));
+            Vector3 backCenter = backOuterCenter - backNormal * (thickness * .5f);
+            Vector3 backForward = Vector3.Cross(right, backNormal).normalized;
+            AddOrientedBox(buffer, backCenter, new Vector3(width, thickness, panelLength),
+                right, backNormal, backForward, color);
+
+            // Front slope (+Z eave to ridge). The outward normal points up and +Z.
+            Vector3 frontNormal = (Vector3.up * hz + forward * roofHeight).normalized;
+            Vector3 frontOuterCenter = P(new Vector3(0f, roofHeight * .5f, hz * .5f));
+            Vector3 frontCenter = frontOuterCenter - frontNormal * (thickness * .5f);
+            Vector3 frontForward = Vector3.Cross(right, frontNormal).normalized;
+            AddOrientedBox(buffer, frontCenter, new Vector3(width, thickness, panelLength),
+                right, frontNormal, frontForward, color);
+
+            // Close the visible gable ends. Their winding faces outward along ±X.
+            AddGableEnd(buffer, P(new Vector3(-hx, 0f, -hz)), P(new Vector3(-hx, 0f, hz)),
+                P(new Vector3(-hx, roofHeight, 0f)), color);
+            AddGableEnd(buffer, P(new Vector3(hx, 0f, hz)), P(new Vector3(hx, 0f, -hz)),
+                P(new Vector3(hx, roofHeight, 0f)), color);
+        }
+
+        private static void AddGableEnd(MeshBuffer buffer, Vector3 eaveA, Vector3 eaveB, Vector3 ridge, Color color)
+        {
             int start = buffer.Vertices.Count;
-            buffer.Vertices.Add(P(new Vector3(-hx, 0f, -hz))); // 0 eave -x,-z
-            buffer.Vertices.Add(P(new Vector3(hx, 0f, -hz)));  // 1 eave +x,-z
-            buffer.Vertices.Add(P(new Vector3(hx, 0f, hz)));   // 2 eave +x,+z
-            buffer.Vertices.Add(P(new Vector3(-hx, 0f, hz)));  // 3 eave -x,+z
-            buffer.Vertices.Add(P(new Vector3(-hx, roofHeight, 0f))); // 4 ridge -x
-            buffer.Vertices.Add(P(new Vector3(hx, roofHeight, 0f)));  // 5 ridge +x
-            for (int i = 0; i < 6; i++) buffer.Colors.Add(color);
-            int[] tris =
+            buffer.Vertices.Add(eaveA);
+            buffer.Vertices.Add(eaveB);
+            buffer.Vertices.Add(ridge);
+            for (int i = 0; i < 3; i++) buffer.Colors.Add(color);
+            buffer.Triangles.Add(start);
+            buffer.Triangles.Add(start + 1);
+            buffer.Triangles.Add(start + 2);
+        }
+
+        private static void AddOrientedBox(MeshBuffer buffer, Vector3 center, Vector3 size,
+            Vector3 right, Vector3 up, Vector3 forward, Color color)
+        {
+            Vector3 half = size * .5f;
+            int start = buffer.Vertices.Count;
+            buffer.Vertices.Add(center - right * half.x - forward * half.z - up * half.y);
+            buffer.Vertices.Add(center + right * half.x - forward * half.z - up * half.y);
+            buffer.Vertices.Add(center + right * half.x + forward * half.z - up * half.y);
+            buffer.Vertices.Add(center - right * half.x + forward * half.z - up * half.y);
+            buffer.Vertices.Add(center - right * half.x - forward * half.z + up * half.y);
+            buffer.Vertices.Add(center + right * half.x - forward * half.z + up * half.y);
+            buffer.Vertices.Add(center + right * half.x + forward * half.z + up * half.y);
+            buffer.Vertices.Add(center - right * half.x + forward * half.z + up * half.y);
+            for (int i = 0; i < 8; i++) buffer.Colors.Add(color);
+            int[] triangles =
             {
-                0, 4, 5, 0, 5, 1,   // back slope (-z eave to ridge)
-                5, 4, 3, 5, 3, 2,   // front slope (+z eave to ridge)
-                3, 4, 0,            // gable -x
-                1, 5, 2             // gable +x
+                0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6,
+                0, 5, 1, 0, 4, 5, 1, 6, 2, 1, 5, 6,
+                2, 7, 3, 2, 6, 7, 3, 4, 0, 3, 7, 4
             };
-            for (int i = 0; i < tris.Length; i++) buffer.Triangles.Add(start + tris[i]);
+            for (int i = 0; i < triangles.Length; i++) buffer.Triangles.Add(start + triangles[i]);
         }
 
         private static void AddClosedBox(MeshBuffer buffer, Vector3 center, Vector3 size, float rotation, Color color)

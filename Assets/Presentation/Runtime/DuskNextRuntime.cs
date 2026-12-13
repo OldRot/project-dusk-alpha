@@ -169,6 +169,8 @@ namespace DuskInfrastructure.Runtime
             EnsureVisualQuality();
             bool cityShotArgument = HasCommandLineArgument("--dusk-city-shot");
             bool spawnShotArgument = HasCommandLineArgument("--dusk-spawn-shot");
+            bool mapShotArgument = HasCommandLineArgument("--dusk-map-shot");
+            bool localMapShotArgument = HasCommandLineArgument("--dusk-local-map-shot");
             bool gameplayShotArgument = HasCommandLineArgument("--dusk-gameplay-shot");
             bool campfireShotArgument = HasCommandLineArgument("--dusk-campfire-shot");
             if (HasCommandLineArgument("--dusk-menu-shot")) StartCoroutine(CaptureMenuScreenshot());
@@ -176,6 +178,8 @@ namespace DuskInfrastructure.Runtime
             if (campfireShotArgument) StartCoroutine(CaptureCampfireScreenshot());
             if (cityShotArgument) StartCoroutine(CaptureCityScreenshot());
             if (spawnShotArgument) StartCoroutine(CaptureSpawnScreenshot());
+            if (mapShotArgument) StartCoroutine(CaptureMapScreenshot(false));
+            if (localMapShotArgument) StartCoroutine(CaptureMapScreenshot(true));
             bool startupTestArgument = HasCommandLineArgument("--dusk-startup-test");
             if (startupTestArgument) StartCoroutine(StartupSelfTest());
             bool hostArgument = HasCommandLineArgument("--dusk-next-host");
@@ -186,7 +190,7 @@ namespace DuskInfrastructure.Runtime
                 serverPort = portOverride;
             // Automated captures and smoke tests must see the bare scene, not an overlay,
             // and need the whole world synchronously.
-            bool automationRequested = startupTestArgument || cityShotArgument || spawnShotArgument || campfireShotArgument ||
+            bool automationRequested = startupTestArgument || cityShotArgument || spawnShotArgument || mapShotArgument || localMapShotArgument || campfireShotArgument ||
                 HasCommandLineArgument("--dusk-menu-shot") || gameplayShotArgument;
             if (automationRequested || HasCommandLineArgument("--dusk-next-offline"))
             {
