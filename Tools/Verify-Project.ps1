@@ -59,6 +59,18 @@ if (-not $DryRun -and -not (Test-Path $UnityPath)) {
 }
 New-Item -ItemType Directory -Path $reports -Force | Out-Null
 
+# DG rule (permanent, 2026-12-13): no tracked file over 10 MB may enter the repo.
+$oversized = @()
+foreach ($rel in (git -C $project ls-files)) {
+    $full = Join-Path $project $rel
+    if ((Test-Path $full) -and ((Get-Item $full).Length -gt 10MB)) { $oversized += $rel }
+}
+if ($oversized.Count -gt 0) {
+    Write-Host "FAIL: 10 MB ustu tracked dosya(lar) repoda: $($oversized -join ', ')"
+    exit 1
+}
+Write-Host "size-gate: PASS (en buyuk tracked dosya <= 10 MB)"
+
 $edit = Invoke-UnitySuite 'EditMode'
 $play = Invoke-UnitySuite 'PlayMode'
 

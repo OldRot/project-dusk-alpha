@@ -74,3 +74,4 @@ Bu repo aynı zamanda geliştirme yol haritasını barındırır:
 - Tamamlanmış planlar: [`plans/completed/`](plans/completed/) (kapsam + AAA paketleri, 12 Ara 2026)
 - Not: DLL'ler Git LFS yerine düz git nesnesi olarak tutulur (`.gitattributes` içindeki Faz 0 notuna bakın); LFS yalnızca ~50 MB üzeri tek dosyalarda yeniden değerlendirilir.
 - GitHub'a push ve büyük asset aktarımı her zaman ayrıca sorulur (roadmap DG kapıları).
+- **10 MB kuralı (kalıcı):** 10 MB'dan büyük hiçbir dosya repoya giremez/yüklenemez; ağır asset'ler repo dışında kalır ve yalnızca [`docs/ASSET-INVENTORY.md`](docs/ASSET-INVENTORY.md) envanterinde listelenir. Kural `Tools/Verify-Project.ps1` size-gate ile denetlenir.

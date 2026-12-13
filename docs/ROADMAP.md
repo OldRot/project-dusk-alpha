@@ -57,8 +57,8 @@ Kullanıcı kuralı: **GB'lık veya toplu indirme/yükleme gerektiren hiçbir ad
 | Kapı | Gerektiren adım | Onay eşiği |
 |---|---|---|
 | DG-1 | GitHub'a ilk push (kod, ~2-5 MB) | Her zaman sor |
-| DG-2 | Büyük asset'lerin repoya girmesi (`DuskNext/Resources`, FPS pack) | Her zaman sor + Git LFS mi, repo dışı mı kararı |
-| DG-3 | Git LFS kurulumu/aktivasyonu | Her zaman sor (LFS kotası faturalanır) |
+| DG-2 | Büyük asset'lerin repoya girmesi (`DuskNext/Resources`, FPS pack) | ✅ **Kapandı (13 Ara 2026):** 10 MB üzeri dosya asla girmez; asset'ler repo dışı, yalnızca `docs/ASSET-INVENTORY.md`'de listelenir |
+| DG-3 | Git LFS kurulumu/aktivasyonu | ✅ **Kapandı:** LFS kullanılmayacak (10 MB kuralı + verify size-gate) |
 | DG-4 | Proje deposunun `origin`inin bu roadmap-with-history reposuyla değiştirilmesi | Her zaman sor (geçmişler ayrı; birleştirme ayrıca planlanır) |
 
 ---
@@ -102,7 +102,7 @@ Kullanıcı kuralı: **GB'lık veya toplu indirme/yükleme gerektiren hiçbir ad
 
 **Hedef:** G3'teki çakışmayı ve asset kararını kapatmak. Upload gerektiren her alt adım kapılıdır.
 
-**Durum (13 Ara 2026):** P2-001 tamam — `EditorBuildSettings` tek girişe (`Assets/DuskNext/Scenes/DuskNext.unity`, builder girişiyle aynı) indirildi. P2-002 tamam — `Assets/Scenes` (386 MB: şablon LightProbes 136 MB, `_Recovery` sahnesi 82 MB, kopya sahneler) proje dışına karantinaya taşındı (`Temp/opencode/dusk-backups/scene-junk-quarantine-20261213/`), projede `Assets/Scenes` artık yok. **P2-003 BEKLİYOR (DG-2/DG-3):** `DuskNext/Resources` (~119 MB) ve `FPSWeaponPack` model/doku (~265 MB) için LFS / repo dışı / unitypackage kararı kullanıcı onayı gerektirir — yüksek yükleme kuralı gereği bu adım sorulur, kendiliğinden yapılmaz. P2-004, P2-003 kararından sonra (temiz clone provası asset'lerle birlikte anlamlı olur).
+**Durum (13 Ara 2026):** P2-001 tamam — `EditorBuildSettings` tek girişe (`Assets/DuskNext/Scenes/DuskNext.unity`, builder girişiyle aynı) indirildi. P2-002 tamam — `Assets/Scenes` (386 MB: şablon LightProbes 136 MB, `_Recovery` sahnesi 82 MB, kopya sahneler) proje dışına karantinaya taşındı (`Temp/opencode/dusk-backups/scene-junk-quarantine-20261213/`), projede `Assets/Scenes` artık yok. **P2-003 KARAR VERİLDİ (DG-2, 13 Ara 2026):** 10 MB'dan büyük dosya repoya asla girmeyecek/yüklenmeyecek (kalıcı kural); ağır asset ağaçları repo dışı kalır, yalnızca [`docs/ASSET-INVENTORY.md`](ASSET-INVENTORY.md) envanterinde listelenir. Git LFS kullanılmayacak (DG-3 kapalı). Kural `Tools/Verify-Project.ps1` size-gate ile uygulanır (bugün en büyük tracked dosya 6,54 MB). P2-004 (temiz clone provası) bu kararla "kodsuz asset'siz clone derleme provası" olarak Faz 6 öncesi yeniden tanımlanır.
 
 | ID | Görev | Kabul kriteri | Efor |
 |---|---|---|---|
