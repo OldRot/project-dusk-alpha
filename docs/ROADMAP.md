@@ -98,9 +98,11 @@ Kullanıcı kuralı: **GB'lık veya toplu indirme/yükleme gerektiren hiçbir ad
 
 **Sıralama notu:** Faz 0'dan **sonra** başlanır (değişikliklerin commit'lenebilir olması için).
 
-### Faz 2 — Sahne ve asset stratejisi (P1, DG-2/DG-3 kapılı)
+### Faz 2 — Sahne ve asset stratejisi (P1, DG-2/DG-3 kapılı) 🚧 Kısmen tamam
 
 **Hedef:** G3'teki çakışmayı ve asset kararını kapatmak. Upload gerektiren her alt adım kapılıdır.
+
+**Durum (13 Ara 2026):** P2-001 tamam — `EditorBuildSettings` tek girişe (`Assets/DuskNext/Scenes/DuskNext.unity`, builder girişiyle aynı) indirildi. P2-002 tamam — `Assets/Scenes` (386 MB: şablon LightProbes 136 MB, `_Recovery` sahnesi 82 MB, kopya sahneler) proje dışına karantinaya taşındı (`Temp/opencode/dusk-backups/scene-junk-quarantine-20261213/`), projede `Assets/Scenes` artık yok. **P2-003 BEKLİYOR (DG-2/DG-3):** `DuskNext/Resources` (~119 MB) ve `FPSWeaponPack` model/doku (~265 MB) için LFS / repo dışı / unitypackage kararı kullanıcı onayı gerektirir — yüksek yükleme kuralı gereği bu adım sorulur, kendiliğinden yapılmaz. P2-004, P2-003 kararından sonra (temiz clone provası asset'lerle birlikte anlamlı olur).
 
 | ID | Görev | Kabul kriteri | Efor |
 |---|---|---|---|
@@ -116,6 +118,8 @@ Kullanıcı kuralı: **GB'lık veya toplu indirme/yükleme gerektiren hiçbir ad
 | ID | Görev | Kabul kriteri | Efor |
 |---|---|---|---|
 | P3-001 | Spike: Vehicles/Building'in authoritative entegrasyon maliyetini çıkar (snapshot + persistence + yetki yüzeyi) | Karar notu: entegre / arşivle | M |
+
+**Spike sonucu (13 Ara 2026) — karar: arşivleme YOK, tam entegrasyon Faz 6'ya ertelendi.** Bulgular: (1) İki paralel araç sistemi var — legacy ağ bağlantılı `Vehicle` (SyncVar yakıt/perl, `[Command(requiresAuthority=false)]` CmdEnter/Flip/Exit — yetki boşluğu, herhangi bir istemci adına araç komutu gönderebilir) ve spawn-city'ye ait yerel `DuskDrivableVehicle` (MonoBehaviour, ağsız). (2) Building/Vehicles legacy `SaveManager` ile kalıcı (barikat/araç kayıtları) ama `_Core` snapshot + ağ protokolünde sıfır temsilci; çift persistence dünyası var. (3) Her iki sistem de aktif Features kodundan referanslı (FuelStation, PlayerVehicleInteraction, spawn-city builder, InventoryUI placer) — arşivlemek derlemeyi ve akışları bozar. **Borç kaydı (Faz 6 işi):** tek araç sisteminde birleştirme, host-otoriter sürüş/yakıt (istek-guard deseninde), `_Core` snapshot'a barikat/araç şeması. Ara adım olarak `Vehicle` komutlarına mesafe/sahip doğrulaması Faz 6 öncesi küçük güvenlik işi olarak planlandı.
 | P3-002a | Entegre edilirse: Vehicles → host-otoriter sürüş, snapshot senkronu | PlayMode LAN testi yeşil | L |
 | P3-002b | Entegre edilirse: Building → persistence şeması + placer/remover yetki kapısı | Save/load bütünlüğü + yetki testi | L |
 | P3-002c | Arşivlenirse: dosyalar `Legacy` olarak işaretlenir, aktif ağaçtan çıkarılır | Derleme yeşil, referans 0 | S |
@@ -136,6 +140,8 @@ Kullanıcı kuralı: **GB'lık veya toplu indirme/yükleme gerektiren hiçbir ad
 | P5-001 | Tek komutluk doğrulama hattı: derleme + EditMode + PlayMode + build + startup → tek özet dosyası | Eski red/green XML yığını yerine tarihli özetler | M |
 | P5-002 | Fiziksel LAN soak: 2-4 makine, 30-60 dk, chunk/snapshot tutarlılığı, kötü istemci senaryoları (replay/payload/rate) | RISK-001 kapanır | M |
 | P5-003 | Minimum donanım profili + gerçek ölçümle bütçe kalibrasyonu (G7) | Profil tablosu; presence'de eşik revizyonu | M |
+
+**Durum (13 Ara 2026):** P5-001 tamam — `Tools/Verify-Project.ps1` (repoda izlenen tek Tools dosyası) EditMode+PlayMode'u koşup tek `summary-<stamp>.txt` üretir; doğrulandı: EditMode 109/109, PlayMode 31/31, overall PASS. P5-002 bekliyor (2. makine/donanım gerektirir — tek makinede yapılamaz). P5-003 bekliyor (gerçek donanım ölçümü gerekli; geliştirme makinesi: 16 GB RAM bilinen tek profil noktası, bütçe eşikleri kodda sabit).
 
 ### Faz 6 — İçerik genişletme (P2, kapılardan sonra)
 

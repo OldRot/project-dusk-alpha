@@ -126,7 +126,8 @@ InitTestScene*.unity*
 # Local tool state and generated verification evidence
 /.vscode/
 /.cline/
-/Tools/
+/Tools/*
+!/Tools/Verify-Project.ps1
 /TestResults-*.xml
 /editmode-results.xml
 /IMPLEMENTATION_PLAN.md
