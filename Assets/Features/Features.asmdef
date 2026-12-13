@@ -1,0 +1,21 @@
+{
+    "name": "Features",
+    "rootNamespace": "DuskFeatures",
+    "references": [
+        "Core",
+        "Infrastructure",
+        "Unity.TextMeshPro",
+        "FPSWeaponPack",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
