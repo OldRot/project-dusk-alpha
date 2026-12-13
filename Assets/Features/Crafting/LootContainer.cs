@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using DuskCore.Math;
 using Mirror;
 using UnityEngine;
 
@@ -70,6 +71,10 @@ public class LootContainer : NetworkBehaviour
 	public static float globalAmountMultiplier = 1f;
 
 	private int lootedOnDay = -1;
+
+	// Deterministic loot stream state (Faz 1): generation advances on every
+	// GenerateLoot call; stream seed = (containerID, day, generation).
+	private int lootGeneration;
 
 	public Action<bool, bool> _Mirror_SyncVarHookDelegate_isLooted;
 
@@ -171,13 +176,15 @@ public class LootContainer : NetworkBehaviour
 			float num = ((LootTableRegistry.Instance != null) ? LootTableRegistry.Instance.GetRegionMultiplier(region) : 1f);
 			int num2 = ((!(DayNightCycle.Instance != null)) ? 1 : DayNightCycle.Instance.dayCount);
 			bool flag = guaranteedFirstDay && num2 <= 1;
+			var rng = new DuskRandom(DuskStreamSeed.Combine(containerID, num2, lootGeneration));
+			lootGeneration++;
 			foreach (LootTable.Entry entry in table.entries)
 			{
-				if (string.IsNullOrEmpty(entry.itemID) || (!flag && UnityEngine.Random.value > entry.chance * globalChanceMultiplier))
+				if (string.IsNullOrEmpty(entry.itemID) || (!flag && rng.NextFloat() > entry.chance * globalChanceMultiplier))
 				{
 					continue;
 				}
-				int num3 = (flag ? entry.maxAmount : UnityEngine.Random.Range(entry.minAmount, entry.maxAmount + 1));
+				int num3 = (flag ? entry.maxAmount : rng.Range(entry.minAmount, entry.maxAmount + 1));
 				num3 = Mathf.RoundToInt((float)num3 * globalAmountMultiplier * num);
 				if (num3 > 0)
 				{
@@ -406,12 +413,13 @@ public class LootContainer : NetworkBehaviour
 			}
 			if (isLooted)
 			{
-				if (newDay >= lootedOnDay + respawnDelayDays && !(UnityEngine.Random.value > Mathf.Clamp01(respawnChance * globalRespawnMultiplier)))
+				var respawnRng = new DuskRandom(DuskStreamSeed.Combine(containerID, newDay, lootGeneration ^ 0x52E5));
+				if (newDay >= lootedOnDay + respawnDelayDays && !(respawnRng.NextFloat() > Mathf.Clamp01(respawnChance * globalRespawnMultiplier)))
 				{
 					GenerateLoot();
 				}
 			}
-			else if (!(UnityEngine.Random.value > dailyRerollChance))
+			else if (!(new DuskRandom(DuskStreamSeed.Combine(containerID, newDay, lootGeneration ^ 0x1234)).NextFloat() > dailyRerollChance))
 			{
 				GenerateLoot();
 				if (isLooted)

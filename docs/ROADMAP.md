@@ -81,9 +81,11 @@ Kullanıcı kuralı: **GB'lık veya toplu indirme/yükleme gerektiren hiçbir ad
 
 **DG-1:** Bu commit'in GitHub'a push'u ayrıca sorulur; önerilen, bu roadmap reposundan **ayrı** bir kod deposu mu, aynı depoya mı kök-commit dışı taşınacağı kararıyla birlikte.
 
-### Faz 1 — Determinizm migrasyonunun tamamlanması (P0)
+### Faz 1 — Determinizm migrasyonunun tamamlanması (P0) 🚧 Sürüyor
 
 **Hedef:** G2'deki 38 çağrının tasfiyesi; kural: authoritative kararda `UnityEngine.Random` yok, kozmetikte serbest.
+
+**İlerleme (13 Ara 2026):** P1-001 tamamlandı — `_Core`'a stabil `DuskStreamSeed` (FNV-1a + karıştırma) eklendi; `LootContainer` (kimlik+gün+üretim sayacı) ve `ConsumablePickup` (kimlik+gün+amaç tuzu) deterministic akışa taşındı, `UnityEngine.Random` bu iki dosyadan tamamen kalktı; `DuskDeterminismLootTests` (4 test) eklendi; tam EditMode koşusu **105/105 passed** (101 mevcut + 4 yeni). Kalan: `ZombieManager` 11, `AnomalyManager` 7, `RainManager` 7, `PlayerDurability` 2, `PuddleSystem` 1 + kozmetik adaylar (P1-004).
 
 | ID | Görev | Kabul kriteri | Efor |
 |---|---|---|---|

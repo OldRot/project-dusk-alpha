@@ -1,5 +1,7 @@
 using System;
+using System.Globalization;
 using System.Runtime.InteropServices;
+using DuskCore.Math;
 using Mirror;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -61,6 +63,12 @@ public class ConsumablePickup : NetworkBehaviour
 
 	private int takenOnDay = -1;
 
+	// Deterministic identity for this pickup's random streams (Faz 1). Scene
+	// pickups carry a unique pickupID; fall back to item + scene position.
+	private string DeterministicIdentity => !string.IsNullOrEmpty(pickupID)
+		? pickupID
+		: itemID + "@" + transform.position.x.ToString("F2", CultureInfo.InvariantCulture) + "," + transform.position.z.ToString("F2", CultureInfo.InvariantCulture);
+
 	private Renderer[] renderers;
 
 	private Collider[] colliders;
@@ -108,7 +116,7 @@ public class ConsumablePickup : NetworkBehaviour
 			return;
 		}
 		int num = ((!(DayNightCycle.Instance != null)) ? 1 : DayNightCycle.Instance.dayCount);
-		if ((!guaranteedFirstDay || num > 1) && !globalGuaranteed && !loadedFromSave && UnityEngine.Random.value > initialSpawnChance)
+		if ((!guaranteedFirstDay || num > 1) && !globalGuaranteed && !loadedFromSave && new DuskRandom(DuskStreamSeed.Combine(DeterministicIdentity, num, 0)).NextFloat() > initialSpawnChance)
 		{
 			NetworkisTaken = true;
 			takenOnDay = num;
@@ -178,13 +186,13 @@ public class ConsumablePickup : NetworkBehaviour
 				else if (newDay >= takenOnDay + respawnDelayDays)
 				{
 					float num = Mathf.Clamp01(respawnChance * globalRespawnMultiplier);
-					if (!(UnityEngine.Random.value > num))
+					if (!(new DuskRandom(DuskStreamSeed.Combine(DeterministicIdentity, newDay, 101)).NextFloat() > num))
 					{
 						NetworkisTaken = false;
 					}
 				}
 			}
-			else if (!(UnityEngine.Random.value > dailyDisappearChance))
+			else if (!(new DuskRandom(DuskStreamSeed.Combine(DeterministicIdentity, newDay, 202)).NextFloat() > dailyDisappearChance))
 			{
 				NetworkisTaken = true;
 				takenOnDay = newDay;
