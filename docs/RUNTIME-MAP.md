@@ -2,6 +2,7 @@
 
 Dosya: `Assets/Presentation/Runtime/DuskNextRuntime.cs` — 2.250 satır, ~108 metot.
 **Güncelleme (13 Ara 2026):** Küme 7'nin tanılama bloğu (screenshot/self-test, ~320 satır) `DuskNextRuntime.Diagnostics.cs` dosyasına `partial class` olarak taşındı; ana dosya 1.930 satıra indi. Doğrulama: EditMode 109/109 + PlayMode 31/31 PASS.
+**Güncelleme 2 (13 Ara 2026):** Küme 9 (admin hava/zaman, ~206 satır) `DuskNextRuntime.Admin.cs` partial dosyasına taşındı; ana dosya 1.724 satır. Doğrulama PASS (109/109 + 31/31). Kalan büyük kümeler: 6 (snapshot/otoriter işleme) ve 4 (dünya yükleme) — bunlar yalnızca özellik işleriyle birlikte çıkarılacak.
 Bu belge büyük patlama refactor'ü için değil; fırsatçı (stranglerfig) çıkarmaların
 sırasını belirlemek için tutulur. Taşıma sırasında davranış değişmez; her adımda
 tam EditMode+PlayMode koşusu yeşil kalır.
