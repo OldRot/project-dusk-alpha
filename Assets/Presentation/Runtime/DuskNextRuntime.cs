@@ -98,7 +98,16 @@ namespace DuskInfrastructure.Runtime
         private int lastConnectionCount = -1;
         private bool persistedStateRestored;
         private Coroutine loadingRoutine;
+        private bool loadingIsOffline;
         private DuskPresentation.Menus.DuskNextTitleScreen bootLoadingScreen;
+        private bool menuBackdropActive;
+        private bool menuBackdropReady;
+        private float menuBackdropBaseYaw;
+        private DuskFeatures.Player.DuskNextCameraController backdropCamera;
+        private Behaviour backdropPlayerController;
+
+        /// <summary>True while the world streams behind the main menu as a live backdrop.</summary>
+        public bool MenuBackdropActive => menuBackdropActive;
 
         private sealed class AuthoritativeWeaponState
         {
@@ -205,6 +214,7 @@ namespace DuskInfrastructure.Runtime
                         var connectPanel = menuHost.AddComponent<DuskPresentation.Menus.DuskNextConnectPanel>();
                         connectPanel.runtime = this;
                     }
+                    BeginMenuBackdrop();
                     return;
                 }
 
@@ -330,6 +340,7 @@ namespace DuskInfrastructure.Runtime
 
         public bool StartHost()
         {
+            EndMenuBackdrop();
             RestorePersistedState();
             NetworkManager manager = NetworkManager.singleton;
             if (manager == null)
@@ -355,6 +366,7 @@ namespace DuskInfrastructure.Runtime
 
         public bool StartClient()
         {
+            EndMenuBackdrop();
             NetworkManager manager = NetworkManager.singleton;
             if (manager == null)
             {
@@ -487,12 +499,71 @@ namespace DuskInfrastructure.Runtime
         }
 
         /// <summary>
+        /// Streams the offline world behind the main menu as a living backdrop.
+        /// When the load finishes (and the menu is still up), the player is posed
+        /// on the main street looking into the district and input is disabled
+        /// until a menu selection ends the backdrop. Periodic saves are paused
+        /// so the backdrop pose never overwrites the player's saved state.
+        /// </summary>
+        private void BeginMenuBackdrop()
+        {
+            if (menuBackdropActive) return;
+            menuBackdropActive = true;
+            menuBackdropReady = false;
+            LoadingFinished += OnMenuBackdropReady;
+            BeginOfflineLoad();
+        }
+
+        private void OnMenuBackdropReady()
+        {
+            if (!menuBackdropActive || menuBackdropReady) return;
+            DuskPresentation.Menus.DuskNextTitleScreen title = FindAnyObjectByType<DuskPresentation.Menus.DuskNextTitleScreen>();
+            if (title == null || !title.IsVisible || title.IsLoading || playerTransform == null) return;
+
+            // Backdrop always poses at golden hour; selecting a session restores
+            // the persisted/authoritative clock via the normal load paths.
+            Clock = DuskGameClock.Start(1, 1020f);
+            Vector2 cityCenter = FindNearestCityCenter();
+            DuskCityLayout.TryGetDistrict(worldSeed, cityCenter.x, cityCenter.y, out DuskCityDistrict district);
+            Vector2 streetPoint = DuskCityLayout.LocalToWorld(district, new Vector2(0f, -20f));
+            playerTransform.position = new Vector3(streetPoint.x, generator.Height(streetPoint.x, streetPoint.y) + 1.2f, streetPoint.y);
+            Vector2 toCenter = district.Center - streetPoint;
+            menuBackdropBaseYaw = Mathf.Atan2(toCenter.x, toCenter.y) * Mathf.Rad2Deg;
+            playerTransform.rotation = Quaternion.Euler(0f, menuBackdropBaseYaw, 0f);
+
+            backdropCamera = playerTransform.GetComponent<DuskFeatures.Player.DuskNextCameraController>();
+            backdropCamera?.SetViewAngles(menuBackdropBaseYaw, 0f);
+            backdropPlayerController = playerTransform.GetComponent<DuskFeatures.Player.DuskNextPlayerController>();
+            if (backdropCamera != null) backdropCamera.enabled = false;
+            if (backdropPlayerController != null) backdropPlayerController.enabled = false;
+
+            title.SetLiveBackdrop(true);
+            menuBackdropReady = true;
+        }
+
+        private void EndMenuBackdrop()
+        {
+            if (!menuBackdropActive) return;
+            menuBackdropActive = false;
+            menuBackdropReady = false;
+            LoadingFinished -= OnMenuBackdropReady;
+            if (backdropCamera != null) backdropCamera.enabled = true;
+            if (backdropPlayerController != null) backdropPlayerController.enabled = true;
+            backdropCamera = null;
+            backdropPlayerController = null;
+            DuskPresentation.Menus.DuskNextTitleScreen title = FindAnyObjectByType<DuskPresentation.Menus.DuskNextTitleScreen>();
+            title?.SetLiveBackdrop(false);
+        }
+
+        /// <summary>
         /// Starts the offline session and streams the world behind the loading screen.
         /// The session is ready once LoadingFinished has fired, not when this returns.
         /// Returns null if the active network session could not be stopped.
         /// </summary>
         public Coroutine BeginOfflineLoad()
         {
+            // Menu selection after the backdrop load finished: hand control back.
+            if (menuBackdropActive && menuBackdropReady) EndMenuBackdrop();
             if (loadingRoutine != null && IsLoadingForSession) return loadingRoutine;
             loadingRoutine = null;
             autoStartHost = false;
@@ -513,10 +584,13 @@ namespace DuskInfrastructure.Runtime
         {
             if (loadingRoutine != null)
             {
-                if (IsLoadingForSession) return loadingRoutine;
+                // Reuse only a load for the same session kind; a menu-backdrop
+                // offline load must not satisfy a host/client request.
+                if (IsLoadingForSession && loadingIsOffline == offlineSession) return loadingRoutine;
                 StopCoroutine(loadingRoutine);
                 loadingRoutine = null;
             }
+            loadingIsOffline = offlineSession;
             int generation = ++loadingGeneration;
             DuskLoadingProgress progress = new DuskLoadingProgress();
             loadingProgress = progress;
@@ -857,6 +931,11 @@ namespace DuskInfrastructure.Runtime
 
         private void Update()
         {
+            if (menuBackdropActive && menuBackdropReady && backdropCamera != null)
+            {
+                float swayYaw = menuBackdropBaseYaw + Mathf.Sin(Time.realtimeSinceStartup * .07f) * 6f;
+                backdropCamera.SetViewAngles(swayYaw, 1.5f);
+            }
             LogNetworkState();
             if (NetworkClient.active && NetworkClient.localPlayer != null && playerTransform != NetworkClient.localPlayer.transform)
             {
@@ -884,13 +963,13 @@ namespace DuskInfrastructure.Runtime
             if (saveTimer >= 60f)
             {
                 saveTimer = 0f;
-                if (CanManagePersistence) Save();
+                if (CanManagePersistence && !menuBackdropActive) Save();
             }
         }
 
         private void OnApplicationQuit()
         {
-            if (CanManagePersistence) Save();
+            if (CanManagePersistence && !menuBackdropActive) Save();
         }
 
         private void LogNetworkState()

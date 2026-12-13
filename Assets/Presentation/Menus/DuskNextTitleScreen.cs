@@ -41,6 +41,7 @@ namespace DuskPresentation.Menus
         private Image progressFill;
         private TMP_Text percentLabel;
         private Texture2D bgTexture;
+        private RawImage backgroundImage;
         private bool visible;
         private bool built;
         private int shownPercent;
@@ -88,6 +89,13 @@ namespace DuskPresentation.Menus
             IsLoading = false;
             SetChoicesInteractable(true);
             root.SetActive(false);
+        }
+
+        /// <summary>When live, hides the painted background so the streamed world behind the menu shows through.</summary>
+        public void SetLiveBackdrop(bool live)
+        {
+            EnsureBuilt();
+            if (backgroundImage != null) backgroundImage.enabled = !live;
         }
 
         private void SetChoicesInteractable(bool value)
@@ -199,6 +207,7 @@ namespace DuskPresentation.Menus
             scaler.matchWidthOrHeight = .5f;
 
             RawImage bg = RawImage("Background", root.transform);
+            backgroundImage = bg;
             Stretch(bg.rectTransform);
             bgTexture = MakeBackgroundTexture(1600, 900);
             bg.texture = bgTexture;

@@ -49,9 +49,12 @@ namespace DuskPresentation.Menus
         }
 
         // The screen lifts only once the runtime reports the player ready.
+        // During the menu backdrop load the world streams behind the menu and
+        // the screen must stay up (the runtime owns that transition).
         private void HandleLoadingFinished()
         {
             if (titleScreen == null) return;
+            if (runtime != null && runtime.MenuBackdropActive) return;
             titleScreen.SetLoadingProgress(100, "Hazır");
             titleScreen.Hide();
         }
