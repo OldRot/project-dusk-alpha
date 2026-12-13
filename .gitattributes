@@ -74,8 +74,8 @@ Packages/packages-lock.json linguist-generated
 *.collada               lfs
 *.dae                   lfs
 *.dxf                   lfs
-*.FBX                   lfs
-*.fbx                   lfs
+*.FBX                   binary  # Faz 0/6: tracked FBX are small (<10 MB rule), plain git objects
+*.fbx                   binary
 *.jas                   lfs
 *.lws                   lfs
 *.lxo                   lfs
