@@ -520,9 +520,23 @@ namespace DuskInfrastructure.Runtime
             DuskPresentation.Menus.DuskNextTitleScreen title = FindAnyObjectByType<DuskPresentation.Menus.DuskNextTitleScreen>();
             if (title == null || !title.IsVisible || title.IsLoading || playerTransform == null) return;
 
-            // Backdrop always poses at golden hour; selecting a session restores
-            // the persisted/authoritative clock via the normal load paths.
+            // Backdrop always poses at golden hour in clear weather; selecting a
+            // session restores the persisted/authoritative state via normal loads.
             Clock = DuskGameClock.Start(1, 1020f);
+            Weather = new WeatherState
+            {
+                Kind = WeatherKind.Clear,
+                TemperatureC = 18f,
+                Humidity = .42f,
+                PressureHpa = 1022f,
+                WindMps = 2.4f,
+                WindDirection = 300f,
+                Cloudiness = .16f,
+                Precipitation = 0f,
+                VisibilityMeters = 4000f,
+                Wetness = .08f,
+                Radiation = 0f
+            };
             Vector2 cityCenter = FindNearestCityCenter();
             DuskCityLayout.TryGetDistrict(worldSeed, cityCenter.x, cityCenter.y, out DuskCityDistrict district);
             Vector2 streetPoint = DuskCityLayout.LocalToWorld(district, new Vector2(0f, -20f));
