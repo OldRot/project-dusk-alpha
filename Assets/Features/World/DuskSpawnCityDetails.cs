@@ -24,9 +24,64 @@ namespace DuskFeatures.World
             root.transform.SetParent(parent, false);
             BuildRibbonRoads(root.transform, generator);
             for (int i = 0; i < 8; i++) BuildStructure(root.transform, generator, i);
+            BuildBlenderHouses(root.transform, generator);
             BuildProps(root.transform, generator);
             BuildVehicles(root.transform, generator);
             BuildEquipment(root.transform, generator);
+        }
+
+        // Blender-authored village houses (docs/blender/build_village_house.py):
+        // exterior dressing between the enterable structures, solid-collider
+        // facades facing the spawn clearing. Skipped silently if the FBX is absent.
+        private static void BuildBlenderHouses(Transform parent, DuskWorldGenerator generator)
+        {
+            GameObject prefab = Resources.Load<GameObject>("DuskNextArt/DuskNextBlenderVillageHouse");
+            if (prefab == null)
+            {
+                Debug.LogWarning("[SpawnCity] Blender village house prefab missing; skipping.");
+                return;
+            }
+            Debug.Log("[SpawnCity] Blender village house prefab loaded: " + prefab.name);
+            for (int i = 0; i < 2; i++)
+            {
+                // First house sits due north of the spawn clearing (first-years view).
+                float angle = Mathf.PI * .5f + i * Mathf.PI * .8f;
+                Vector3 center = new Vector3(Mathf.Cos(angle) * 30f, 0f, Mathf.Sin(angle) * 30f);
+                float groundY = generator.Height(center.x, center.z);
+                GameObject house = Object.Instantiate(prefab, parent);
+                house.name = "Blender Village House " + (i + 1);
+                house.transform.position = new Vector3(center.x, groundY - .05f, center.z);
+                float yawToCenter = Mathf.Atan2(-center.x, -center.z) * Mathf.Rad2Deg;
+                house.transform.rotation = Quaternion.Euler(0f, yawToCenter, 0f);
+                BoxCollider collider = house.AddComponent<BoxCollider>();
+                collider.center = new Vector3(0f, 2.85f, 0f);
+                collider.size = new Vector3(8.4f, 5.7f, 6.6f);
+                // Own copies of meshes/materials: chunk teardown destroys every
+                // mesh under the chunk root, and the FBX assets are shared.
+                foreach (MeshFilter filter in house.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (filter.sharedMesh != null)
+                    {
+                        filter.sharedMesh = UnityEngine.Object.Instantiate(filter.sharedMesh);
+                    }
+                }
+                foreach (MeshRenderer renderer in house.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    Material[] mats = renderer.sharedMaterials;
+                    for (int mi = 0; mi < mats.Length; mi++)
+                    {
+                        if (mats[mi] != null) mats[mi] = new Material(mats[mi]);
+                    }
+                    renderer.sharedMaterials = mats;
+                }
+                foreach (MeshCollider meshCollider in house.GetComponentsInChildren<MeshCollider>(true))
+                {
+                    if (meshCollider.sharedMesh != null)
+                    {
+                        meshCollider.sharedMesh = UnityEngine.Object.Instantiate(meshCollider.sharedMesh);
+                    }
+                }
+            }
         }
 
         private static void BuildStructure(Transform parent, DuskWorldGenerator generator, int index)

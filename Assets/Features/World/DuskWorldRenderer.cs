@@ -350,6 +350,13 @@ namespace DuskFeatures.World
                 // combining); procedural solid buildings are used until that path
                 // is repaired (see FAZ6 design doc). Approved trees/pines unaffected.
                 DuskCityBuilder.Build(activeChunkRoot, generator, cx, cz, detailMaterial, null, null);
+                // The hand-built spawn village (enterable structures, roads,
+                // vehicles, Blender houses) lives in the origin chunk. It was
+                // previously only exercised by tests, leaving spawn as bare forest.
+                if (cx == 0 && cz == 0)
+                {
+                    DuskSpawnCityDetails.Build(activeChunkRoot, generator);
+                }
                 chunks[activeChunkKey] = activeChunkRoot;
                 pending.Remove(activeChunkKey);
                 activeChunkRoot = null;
@@ -454,13 +461,13 @@ namespace DuskFeatures.World
             for (int i = 0; i < filters.Length; i++)
             {
                 Mesh mesh = filters[i] != null ? filters[i].sharedMesh : null;
-                if (mesh != null) meshes.Add(mesh);
+                if (mesh != null && !IsPersistentAsset(mesh)) meshes.Add(mesh);
             }
             MeshCollider[] colliders = root.GetComponentsInChildren<MeshCollider>(true);
             for (int i = 0; i < colliders.Length; i++)
             {
                 Mesh mesh = colliders[i] != null ? colliders[i].sharedMesh : null;
-                if (mesh != null) meshes.Add(mesh);
+                if (mesh != null && !IsPersistentAsset(mesh)) meshes.Add(mesh);
             }
             DestroyGeneratedObject(root.gameObject, false);
             foreach (Mesh mesh in meshes) DestroyGeneratedAsset(mesh);
@@ -485,6 +492,21 @@ namespace DuskFeatures.World
             if (material == null) return;
             if (Application.isPlaying) Object.Destroy(material);
             else Object.DestroyImmediate(material);
+        }
+
+        // Built-in primitive meshes (Cube/Cylinder/...) and other persistent
+        // assets must never be destroyed with a chunk: spawn-city props share
+        // the built-in meshes, and destroying them errors in the editor and
+        // corrupts every primitive in the player.
+        private static bool IsPersistentAsset(Object asset)
+        {
+            if (asset == null) return true;
+#if UNITY_EDITOR
+            return UnityEditor.EditorUtility.IsPersistent(asset);
+#else
+            string n = asset.name;
+            return n == "Cube" || n == "Cylinder" || n == "Sphere" || n == "Capsule" || n == "Plane" || n == "Quad" || n == "Cone";
+#endif
         }
 
         private static void DestroyGeneratedAsset(Object asset)

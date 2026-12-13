@@ -142,7 +142,11 @@ InitTestScene*.unity*
 # Legacy / not-yet-decided asset trees (decision gates DG-2/DG-3 in roadmap)
 # Generated scene + network prefab under Assets/DuskNext are committed;
 # the heavy Resources art payloads stay out until an LFS/external decision.
-/Assets/DuskNext/Resources/
+/Assets/DuskNext/Resources/*
+!/Assets/DuskNext/Resources/DuskNextArt/
+/Assets/DuskNext/Resources/DuskNextArt/*
+!/Assets/DuskNext/Resources/DuskNextArt/DuskNextBlenderVillageHouse.fbx
+!/Assets/DuskNext/Resources/DuskNextArt/DuskNextBlenderVillageHouse.fbx.meta
 /Assets/DuskNext/Tests/
 /Assets/FPSWeaponPack/Models/
 /Assets/FPSWeaponPack/Textures/
