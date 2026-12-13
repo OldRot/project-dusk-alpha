@@ -153,6 +153,8 @@ Kullanıcı kuralı: **GB'lık veya toplu indirme/yükleme gerektiren hiçbir ad
 ses mix dengesi, yeni sistemler. Her yeni davranış test-first (EditMode → gerekiyorsa PlayMode).
 Web arşivi içerik katmanı (witness audio/timeline/cross-ref) ayrı iş koludur, bu faza dahil değildir.
 
+**Hazırlık (13 Ara 2026):** Vehicles/Building birleştirmesinin tasarım belgesi yazıldı: [`docs/FAZ6-VEHICLE-BUILDING-DESIGN.md`](FAZ6-VEHICLE-BUILDING-DESIGN.md) — kanonik sistem = ağ bağlantılı `Vehicle`; iş paketleri V-1..V-3 (araç), B-1..B-2 (building), P-1 (şema v4 migration). Uygulama bu sırayla yapılacak.
+
 ### Faz 7 — Release engineering (P3)
 
 Sürüm şeması + changelog, Windows imzalama, kurulum paketi, prodüksiyon kanıt paketi, hata raporu akışı.
