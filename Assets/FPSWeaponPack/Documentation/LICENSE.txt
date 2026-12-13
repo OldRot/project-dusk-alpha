@@ -1,0 +1,35 @@
+FPS Weapon Pack — Commercial Use License
+Copyright (c) 2026 FPS Weapon Pack contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this asset pack and associated source files (the "Assets"), to use, copy,
+modify, merge, publish, distribute, sublicense, and/or sell copies of the
+Assets, and to permit persons to whom the Assets are furnished to do so,
+subject to the following conditions:
+
+1. The above copyright notice and this permission notice shall be included in
+   all copies or substantial portions of the Assets, whether distributed as
+   source, Unity project, .unitypackage, FBX, GLB, Blender, rendered media, or
+   another format.
+2. This license does not grant rights to any third-party trademarks, logos,
+   character likenesses, photographs, scans, audio, fonts, or other content.
+3. The Assets are provided "AS IS", without warranty of any kind, express or
+   implied. The contributors are not liable for claims or damages arising from
+   use of the Assets.
+4. End users may use the resulting visual assets and animations in commercial
+   games, films, advertising, previsualization, and other productions without
+   additional royalties. Redistribution of the source asset pack itself must
+   retain this license.
+5. Substantial redistribution as part of a game or product is permitted; the
+   original procedural source need not be shipped to that product's end users
+   when a valid license copy is retained in the distribution materials.
+
+THE ASSETS ARE PROVIDED WITHOUT ANY WARRANTY. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE ASSETS OR THE USE OR OTHER DEALINGS IN THE ASSETS.
+
+Provenance and non-infringement records:
+04_Documentation/Provenance.md
+05_QA/ValidationReports/ReleaseReport.md
+ReleaseManifest.json

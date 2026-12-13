@@ -1,71 +1,68 @@
-# Project Dusk Alpha — Geliştirme Yol Haritası
+# Project Dusk Alpha
 
-> **Kapsam notu:** Bu repo yalnızca geliştirme aşamalarını ve yol haritasını içerir.
-> Unity proje dosyaları, kaynak kod, asset'ler ve build çıktıları **bu repoda yer almaz**.
+Project Dusk Alpha, Unity tabanlı, host-authoritative LAN destekli bir hayatta kalma/survival shooter projesidir. Deterministik dünya üretimi, hayatta kalma kaynakları, crafting, FPS combat, zombi AI, kalıcılık ve performans bütçeleri aktif kaynak ağacında bulunur.
 
-Project Dusk Alpha, Unity `6000.6.11f1` + URP `17.6.0` üzerinde geliştirilen,
-Mirror tabanlı **host-authoritative LAN destekli survival shooter** projesidir.
-Bu repo; tamamlanmış fazların kaydını, güncel durumu ve ileriye dönük detaylı
-yol haritasını tek yerden takip etmek için tutulur.
+## Aktif kaynak ağacı
 
-Son güncelleme: **13 Aralık 2026** · Yol haritası **v2** (proje denetimiyle yeniden tasarlandı)
+- `Assets/_Core` — paylaşılan tipler, RNG, event, persistence ve runtime sözleşmeleri
+- `Assets/_Infrastructure` — Mirror protokolü, ağ doğrulama ve rendering altyapısı
+- `Assets/Features` — oyun sistemleri: player, combat, crafting, weather, world ve zombies
+- `Assets/Presentation` — runtime orkestrasyonu, HUD, menüler, atmosfer ve performans tanılaması
+- `Assets/Editor` — build araçları, EditMode testleri ve PlayMode entegrasyon testleri
 
-## İçindekiler
+`Assets/DuskNext`, `Assets/Legacy`, `Assets/_Recovery`, `Assets/Scripts/Assembly-CSharp` ve üçüncü taraf asset ağaçları geri kazanım/üretim çıktısı olarak değerlendirilir; yeni oyun davranışı için kaynak değiştirici olarak kullanılmaz.
 
-| Doküman | İçerik |
-|---|---|
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Detaylı, ileriye dönük yol haritası (fazlar, görevler, kabul kriterleri, riskler) |
-| [plans/completed/upgrade-project-dusk-comprehensive-v1.md](plans/completed/upgrade-project-dusk-comprehensive-v1.md) | Tamamlanmış kapsam paketi (20 görev, 12 Ara 2026) |
-| [plans/completed/upgrade-project-dusk-aaa-v1.md](plans/completed/upgrade-project-dusk-aaa-v1.md) | Tamamlanmış AAA yükseltme paketi (30 görev, 12 Ara 2026) |
+## Teknoloji
 
-## Güncel durum özeti (12 Ara 2026 kanıtı)
+- Unity `6000.6.11f1`
+- Universal Render Pipeline `17.6.0`
+- Mirror networking (proje içindeki assembly'ler)
+- TextMeshPro `5.0.0`
+- AI Navigation `2.0.17`
 
-| Kapı | Sonuç |
-|---|---|
-| EditMode testleri | 101/101 passed, 0 failed |
-| PlayMode testleri | 31/31 passed, 0 failed |
-| Windows build | Başarılı (`DuskNext-Realism.exe`) |
-| Startup smoke | `passed=True`, yükleme %100, playable `9/9`, live ring `121/121`, `runtimeErrors=0` |
-| Derleme hijyeni | 0 `error CS`, 0 `warning CS` |
-| Asset bütünlüğü | 253 `.meta` incelendi, 0 duplicate GUID, 0 missing `.meta` |
+## Temel çalışma kuralları
 
-## Temel mimari kararlar (özet)
+1. Host, değişken oyun durumunun tek otoritesidir.
+2. İstemciler yalnızca niyet ve artan sequence değeri gönderir; hasar, envanter, vitals veya konum iddiası gönderemez.
+3. Oyun simülasyonu, AI kararları, crafting ve combat deterministiktir; authoritative yollarda `UnityEngine.Random` kullanılmaz.
+4. Kayıtlar atomik yazılır, `.bak` kopyası tutulur ve şema sürümü doğrulanır.
+5. Yeni davranış için önce deterministik EditMode testi, gerekiyorsa ardından PlayMode entegrasyon testi yazılır.
 
-1. **Host otoritedir.** Değişken oyun durumunun tek otoritesi host'tur.
-2. **İstemci yalnızca niyet gönderir.** Hasar, envanter, vitals veya konum iddiası istemciden güvenle kabul edilmez; yalnızca artan sequence değeri ile intent kabul edilir.
-3. **Determinizm.** Simulasyon, AI kararları, crafting ve combat aynı seed ile aynı sonucu üretir; authoritative yollarda `UnityEngine.Random` kullanılmaz.
-4. **Atomik kalıcılık.** Kayıtlar atomik yazılır, `.bak` kurtarma kopyası tutulur, şema sürümü doğrulanır.
-5. **Test disiplini.** Yeni davranış için önce deterministik EditMode testi, gerekiyorsa PlayMode entegrasyon testi.
+## Doğrulama
 
-## Yol haritası fazları (özet)
+Unity `6000.6.11f1` kuruluysa:
 
-| Faz | Başlık | Durum | Öncelik |
-|---|---|---|---|
-| 0 | Repo temeli: ~2 MB aktif kodun ilk commit'i (push ayrı onayla) | ✅ Yerel tamam (commit `156da66d`, tag `v0.1-baseline`); push DG-1 bekliyor | P0 |
-| 1 | Determinizm migrasyonunun tamamlanması (9 dosyada 38 `UnityEngine.Random`) | ⬜ Bekliyor | P0 |
-| 2 | Sahne/asset stratejisi (386 MB sahne çöpü + 119 MB / 266 MB asset kararları) | ⬜ Bekliyor | P1 |
-| 3 | Entegrasyon borcu: Vehicles/Building bağlansın mı, arşivlensin mi? | ⬜ Bekliyor | P1 |
-| 4 | Runtime orkestrasyonun fırsatçı bölünmesi (`DuskNextRuntime`, 2.090 satır) | ⬜ Bekliyor | P2 |
-| 5 | Doğrulama derinleştirme (fiziksel LAN soak + tek komutluk hat + donanım kalibrasyonu) | ⬜ Bekliyor | P1-P2 |
-| 6 | İçerik genişletme (önceki kapılar geçince) | ⬜ Bekliyor | P2 |
-| 7 | Release engineering (imzalama, kurulum, dağıtım) | ⬜ Bekliyor | P3 |
+```powershell
+$unity = 'C:\Program Files\Unity\Hub\Editor\6000.6.11f1\Editor\Unity.exe'
+$project = 'C:\Users\balta\.cline\data\workspaces\chat\project-dusk-alpha'
 
-> Boyut kuralı: GB'lık/toplu indirme-yükleme gereken her adım (push, LFS, büyük asset) **kullanıcı onayına** tabidir (ROADMAP §2, DG-1..DG-4).
+& $unity -batchmode -nographics -projectPath $project `
+  -runTests -testPlatform EditMode `
+  -testResults "$project\Tools\VerificationReports\editmode.xml" `
+  -logFile "$project\Tools\VerificationReports\editmode.log"
 
-Detaylar: [docs/ROADMAP.md](docs/ROADMAP.md)
+& $unity -batchmode -nographics -projectPath $project `
+  -runTests -testPlatform PlayMode `
+  -testResults "$project\Tools\VerificationReports\playmode.xml" `
+  -logFile "$project\Tools\VerificationReports\playmode.log"
+```
 
-## Tamamlanmış fazlar
+`runTests` komutlarına `-quit` eklemeyin; Unity test runner'ın erken kapanmasına yol açabilir.
 
-- **Kapsam paketi (12 Ara 2026, 20/20 görev):** 8 hava rejimi, host-only F8 admin,
-  host-authoritative LAN durumu, replay/sequence/rate-limit doğrulaması, atomik
-  persistence, deterministik dünya üretimi, `9/9` playable + `121/121` chunk streaming.
-- **AAA paketi (12 Ara 2026, 30/30 görev):** Stamina/fatigue, survival ihtiyaç
-  aşamaları, atomik tarif tabanlı crafting, server-authoritative hitscan combat,
-  zombie perception (hysteresis + reaction delay), genişletilmiş HUD, terrain/ışık/
-  malzeme yükseltmeleri, ölçülebilir performans bütçeleri.
+## Planlar ve kanıt
 
-## Nasıl güncellenir?
+- Aktif AAA yükseltme planı: `plan/upgrade-project-dusk-aaa-v1.md`
+- Tamamlanmış kapsam planı: `plan/upgrade-project-dusk-comprehensive-v1.md`
+- Test/build/startup kanıtları: `Tools/VerificationReports/`
+- Windows çıktısı: `Builds/DuskNext-Realism/DuskNext-Realism.exe`
 
-1. Faz durumu değiştikçe `docs/ROADMAP.md` içindeki görev tablolarını güncelle.
-2. Faz kapandığında plan dosyasını `plans/completed/` altına taşı ve README özet tablosunu işle.
-3. Test/build kanıtı değiştiğinde yalnızca özet sayıları buraya işle; ham log/XML dosyalarını bu repoya koyma.
+## Yardımcı projeler
+
+Proje kökü ayrıca `nine-tailed-fox-archive` (web arşivi), `nine-tailed-fox-portfolio` ve `GodotPort` içerir. Bunlar Unity oyununun kaynak-of-truth ağacı değildir ve Unity değişikliklerinin doğrulama kapısına dahil edilmez. (Bu yan projeler ve ağır asset ağaçları `.gitignore` ile repo dışında tutulur; bkz. Faz 0 baseline notu.)
+
+## Branch modeli (Faz 0)
+
+- `main`: yalnızca doğrulama kapılarından (derleme + EditMode + PlayMode) geçmiş durumları tutar.
+- Kısa ömürlü feature branch'leri `feature/<konu>` adıyla açılır; Unity batch koşuları aynı anda tek branch üzerinde yapılır.
+- İlk baseline etiketi: `v0.1-baseline` (13 Ara 2026) — yalnızca aktif kaynak ağacı (~11 MB, Mirror DLL'leri dahil); ağır asset'ler (`DuskNext/Resources`, FPS paketi modelleri/dokuları, `Scenes` çöp verisi) LFS/harici kararına kadar repo dışındadır.
+- GitHub'a push ve büyük asset aktarımı her zaman ayrıca sorulur (roadmap DG kapıları).

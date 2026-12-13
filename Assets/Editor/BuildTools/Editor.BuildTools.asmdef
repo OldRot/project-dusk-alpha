@@ -1,0 +1,22 @@
+{
+    "name": "Editor.BuildTools",
+    "rootNamespace": "DuskEditor.BuildTools",
+    "references": [
+        "Core",
+        "Infrastructure",
+        "Features",
+        "Presentation",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
