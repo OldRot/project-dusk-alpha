@@ -72,8 +72,8 @@ namespace DuskFeatures.Campfire
             if (flames != null) return;
             Material stone = CreateMaterial("Campfire stone", new Color(.20f, .22f, .21f), Color.black, .05f);
             Material wood = CreateMaterial("Campfire charred wood", new Color(.12f, .055f, .025f), new Color(.12f, .018f, .002f), .08f);
-            Material orange = CreateMaterial("Campfire orange flame", new Color(1f, .20f, .015f), new Color(1f, .16f, .008f) * 1.05f, 0f);
-            Material yellow = CreateMaterial("Campfire gold flame", new Color(1f, .68f, .08f), new Color(1f, .48f, .025f) * 1.1f, 0f);
+            Material orange = CreateMaterial("Campfire orange flame", new Color(1f, .20f, .015f), new Color(1f, .16f, .008f) * 1.7f, 0f);
+            Material yellow = CreateMaterial("Campfire gold flame", new Color(1f, .68f, .08f), new Color(1f, .48f, .025f) * 1.8f, 0f);
             for (int i = 0; i < 12; i++)
             {
                 float angle = i / 12f * Mathf.PI * 2f;
@@ -96,8 +96,8 @@ namespace DuskFeatures.Campfire
             {
                 GameObject flame = Primitive(PrimitiveType.Sphere, "Flame", i % 2 == 0 ? orange : yellow);
                 float angle = i * 1.9f;
-                flame.transform.localPosition = new Vector3(Mathf.Cos(angle) * .18f, .52f + i * .10f, Mathf.Sin(angle) * .18f);
-                flameBaseScales[i] = new Vector3(.34f - i * .035f, .66f - i * .06f, .34f - i * .035f);
+                flame.transform.localPosition = new Vector3(Mathf.Cos(angle) * .10f, .34f + i * .07f, Mathf.Sin(angle) * .10f);
+                flameBaseScales[i] = new Vector3(.17f - i * .018f, .40f - i * .045f, .17f - i * .018f);
                 flame.transform.localScale = flameBaseScales[i];
                 flames[i] = flame.transform;
                 flameRenderers[i] = flame.GetComponent<Renderer>();

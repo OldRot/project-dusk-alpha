@@ -96,7 +96,7 @@ namespace DuskPresentation
         private void ApplySoftLighting()
         {
             float daylight = Mathf.Clamp01(Mathf.InverseLerp(-8f, 24f, SolarState.elevationDegrees));
-            Color ambient = Color.Lerp(new Color(.20f, .25f, .34f), new Color(.54f, .59f, .64f), daylight);
+            Color ambient = Color.Lerp(new Color(.24f, .29f, .38f), new Color(.62f, .66f, .70f), daylight);
             ambient.r += warmth * .025f;
             ambient.b -= warmth * .018f;
             RenderSettings.ambientSkyColor = Color.Lerp(RenderSettings.ambientSkyColor, ambient, .35f);
@@ -117,7 +117,7 @@ namespace DuskPresentation
                 fillColor.r += warmth * .035f;
                 fillColor.b -= warmth * .025f;
                 environment.fill.color = fillColor;
-                environment.fill.intensity = Mathf.Lerp(.78f, .88f, daylight) * softLightMultiplier;
+                environment.fill.intensity = Mathf.Lerp(1.05f, 1.2f, daylight) * softLightMultiplier;
             }
 
             float weatherVisibility = Mathf.Max(40f, runtime.Weather.VisibilityMeters);

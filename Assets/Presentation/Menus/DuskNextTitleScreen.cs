@@ -860,9 +860,10 @@ namespace DuskPresentation.Menus
                 wrapMode = TextureWrapMode.Clamp
             };
 
-            Color top = new Color(.10f, .10f, .10f, 1f);
-            Color mid = new Color(.05f, .05f, .05f, 1f);
-            Color low = new Color(.02f, .02f, .02f, 1f);
+            // Dusk gradient: indigo zenith -> violet mid -> amber horizon glow.
+            Color top = new Color(.05f, .07f, .15f, 1f);
+            Color mid = new Color(.20f, .16f, .25f, 1f);
+            Color low = new Color(.10f, .07f, .05f, 1f);
             var pixels = new Color32[width * height];
 
             for (int y = 0; y < height; y++)
@@ -875,17 +876,23 @@ namespace DuskPresentation.Menus
                         ? Color.Lerp(mid, top, Mathf.InverseLerp(.45f, 1f, v))
                         : Color.Lerp(low, mid, Mathf.InverseLerp(0f, .45f, v));
 
+                    // amber horizon glow (setting sun just below the hill line)
+                    float glow = Mathf.Exp(-Mathf.Pow(v - .17f, 2f) * 22f);
+                    c = Color.Lerp(c, new Color(1f, .52f, .22f, 1f), glow * .72f);
+                    float sunCore = Mathf.Exp(-((u - .74f) * (u - .74f) * 30f + (v - .19f) * (v - .19f) * 90f));
+                    c = Color.Lerp(c, new Color(1f, .72f, .38f, 1f), sunCore * .85f);
+
                     // pale moon
                     float moon = Mathf.Exp(-((u - .78f) * (u - .78f) * 18f + (v - .72f) * (v - .72f) * 34f));
-                    c = Color.Lerp(c, new Color(.82f, .82f, .80f, 1f), moon * .18f);
+                    c = Color.Lerp(c, new Color(.82f, .82f, .80f, 1f), moon * .30f);
 
-                    // distant hills
+                    // distant hills (dark silhouettes against the amber glow)
                     float hill = .16f + Mathf.PerlinNoise(u * 2.2f, 0.4f) * .09f + Mathf.PerlinNoise(u * 7.5f, 1.9f) * .02f;
                     if (v < hill)
                     {
                         float depth = Mathf.InverseLerp(hill, 0f, v);
-                        Color hillColor = Color.Lerp(new Color(.07f, .07f, .07f, 1f), new Color(.015f, .015f, .015f, 1f), depth);
-                        c = Color.Lerp(c, hillColor, .92f);
+                        Color hillColor = Color.Lerp(new Color(.10f, .07f, .06f, 1f), new Color(.02f, .015f, .015f, 1f), depth);
+                        c = Color.Lerp(c, hillColor, .95f);
                     }
 
                     // subtle grain

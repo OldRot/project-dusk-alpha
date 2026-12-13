@@ -39,12 +39,16 @@ namespace DuskPresentation.Menus
         {
             VitalsPanel = Panel("Vitals", safeRoot, new Vector2(0f, 0f), new Vector2(24f, 24f), new Vector2(360f, 300f), PanelColor);
             Block("Health Accent", VitalsPanel, new Vector2(0f, 0f), new Vector2(3f, 300f), new Color(.77f, .28f, .22f, .9f));
-            Label(VitalsPanel, "Health Label", "SAĞLIK", new Vector2(18f, -12f), new Vector2(150f, 24f), 12f, Muted);
+            Image healthIcon = Block("Health Icon", VitalsPanel, new Vector2(8f, -8f), new Vector2(10f, 10f), new Color(.82f, .30f, .24f, 1f));
+            healthIcon.rectTransform.rotation = Quaternion.Euler(0f, 0f, 45f);
+            Label(VitalsPanel, "Health Label", "SAĞLIK", new Vector2(34f, -12f), new Vector2(150f, 24f), 12f, Muted);
             healthValue = Label(VitalsPanel, "Health Value", "100", new Vector2(250f, -8f), new Vector2(84f, 30f), 23f, Ink, TextAlignmentOptions.Right);
             healthValue.fontStyle = FontStyles.Bold;
             Block("Health Track", VitalsPanel, new Vector2(18f, -40f), new Vector2(324f, 4f), new Color(.20f, .22f, .21f, .9f));
             healthFill = Block("Health Fill", VitalsPanel, new Vector2(18f, -40f), new Vector2(324f, 4f), new Color(.82f, .30f, .24f, 1f));
-            Label(VitalsPanel, "Stamina Label", "ENERJİ", new Vector2(18f, -52f), new Vector2(150f, 22f), 11f, Muted);
+            Image staminaIcon = Block("Stamina Icon", VitalsPanel, new Vector2(8f, -50f), new Vector2(9f, 9f), new Color(.86f, .67f, .31f, 1f));
+            staminaIcon.rectTransform.rotation = Quaternion.Euler(0f, 0f, 45f);
+            Label(VitalsPanel, "Stamina Label", "ENERJİ", new Vector2(34f, -52f), new Vector2(150f, 22f), 11f, Muted);
             staminaValue = Label(VitalsPanel, "Stamina Value", "100", new Vector2(250f, -50f), new Vector2(84f, 22f), 13f, Ink, TextAlignmentOptions.Right);
             Block("Stamina Track", VitalsPanel, new Vector2(18f, -78f), new Vector2(324f, 3f), new Color(.20f, .22f, .21f, .9f));
             staminaFill = Block("Stamina Fill", VitalsPanel, new Vector2(18f, -78f), new Vector2(324f, 3f), new Color(.86f, .67f, .31f, 1f));
@@ -62,7 +66,9 @@ namespace DuskPresentation.Menus
         private void BuildNeedRow(string key, string label, float y, Color color,
             ref TMP_Text value, ref Image fill)
         {
-            Label(NeedsPanel, key + " Label", label, new Vector2(0f, -y), new Vector2(190f, 18f), 10f, Muted);
+            Image icon = Block(key + " Icon", NeedsPanel, new Vector2(5f, -y - 1f), new Vector2(8f, 8f), color);
+            icon.rectTransform.rotation = Quaternion.Euler(0f, 0f, 45f);
+            Label(NeedsPanel, key + " Label", label, new Vector2(20f, -y), new Vector2(190f, 18f), 10f, Muted);
             value = Label(NeedsPanel, key + " Value", "0", new Vector2(238f, -y), new Vector2(86f, 18f), 11f, Ink, TextAlignmentOptions.Right);
             Block(key + " Track", NeedsPanel, new Vector2(0f, -y - 20f), new Vector2(324f, 3f), new Color(.20f, .22f, .21f, .9f));
             fill = Block(key + " Fill", NeedsPanel, new Vector2(0f, -y - 20f), new Vector2(324f, 3f), color);

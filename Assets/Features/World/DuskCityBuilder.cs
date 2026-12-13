@@ -126,7 +126,7 @@ namespace DuskFeatures.World
             float foundationHeight = 1.8f;
             Vector3 center = new Vector3(local.x, ground + foundationHeight * .5f + height * .5f, local.y);
             Color facade = FacadeColor(plotHash, centerFactor);
-            Color roof = Color.Lerp(facade, new Color(.16f, .14f, .13f), .72f);
+            Color roof = Color.Lerp(facade, new Color(.30f, .24f, .19f), .72f);
 
             if (village != null && village.IsValid && villageInstances != null)
             {
@@ -159,6 +159,9 @@ namespace DuskFeatures.World
 
             AddClosedBox(visuals, new Vector3(local.x, ground + foundationHeight * .5f - .5f, local.y), new Vector3(width + .35f, foundationHeight, depth + .35f), rotation, new Color(.19f, .18f, .16f));
             AddClosedBox(visuals, center, new Vector3(width, height, depth), rotation, facade);
+            float roofHeight = Mathf.Clamp(depth * .38f, 1.2f, 2.8f);
+            AddGableRoof(visuals, new Vector3(local.x, ground + foundationHeight + height, local.y),
+                width + .7f, depth + .7f, roofHeight, rotation, roof);
             // Window bands are deliberately visual-only. The collision shell has
             // no openings, therefore a player cannot enter a building.
             int windowRows = Mathf.Max(1, Mathf.RoundToInt(floors - 1f));
@@ -173,16 +176,28 @@ namespace DuskFeatures.World
 
         private static void AddWindowBand(MeshBuffer buffer, Vector3 center, float width, float depth, float rotation, uint plotHash, int row)
         {
-            Color glass = (row + (int)(plotHash & 3u)) % 3 == 0
-                ? new Color(.18f, .30f, .34f)
-                : new Color(.10f, .16f, .19f);
-            float bandHeight = .78f;
+            // Individual windows (not office bands): some lit warm at dusk.
+            float bandHeight = .95f;
             float frontZ = -depth * .5f - .035f;
             float backZ = depth * .5f + .035f;
-            AddBox(buffer, RotateOffset(center, new Vector3(0f, 0f, frontZ), rotation), new Vector3(width * .78f, bandHeight, .08f), rotation, glass);
-            AddBox(buffer, RotateOffset(center, new Vector3(0f, 0f, backZ), rotation), new Vector3(width * .78f, bandHeight, .08f), rotation, glass);
-            AddBox(buffer, RotateOffset(center, new Vector3(-width * .5f - .035f, 0f, 0f), rotation), new Vector3(.08f, bandHeight, depth * .72f), rotation, glass);
-            AddBox(buffer, RotateOffset(center, new Vector3(width * .5f + .035f, 0f, 0f), rotation), new Vector3(.08f, bandHeight, depth * .72f), rotation, glass);
+            for (int i = -1; i <= 1; i++)
+            {
+                Color glass = Hash01(plotHash, (uint)(20 + row * 7 + (i + 1) * 3)) < .38f
+                    ? new Color(1f, .82f, .48f)
+                    : new Color(.16f, .26f, .30f);
+                float x = i * width * .27f;
+                AddBox(buffer, RotateOffset(center, new Vector3(x, 0f, frontZ), rotation), new Vector3(width * .17f, bandHeight, .08f), rotation, glass);
+                AddBox(buffer, RotateOffset(center, new Vector3(x, 0f, backZ), rotation), new Vector3(width * .17f, bandHeight, .08f), rotation, glass);
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                Color glass = Hash01(plotHash, (uint)(40 + row * 5 + i)) < .38f
+                    ? new Color(1f, .82f, .48f)
+                    : new Color(.16f, .26f, .30f);
+                float z = (i == 0 ? -.2f : .2f) * depth;
+                AddBox(buffer, RotateOffset(center, new Vector3(-width * .5f - .035f, 0f, z), rotation), new Vector3(.08f, bandHeight, depth * .16f), rotation, glass);
+                AddBox(buffer, RotateOffset(center, new Vector3(width * .5f + .035f, 0f, z), rotation), new Vector3(.08f, bandHeight, depth * .16f), rotation, glass);
+            }
         }
 
         private static Vector3 RotateOffset(Vector3 center, Vector3 offset, float rotation)
@@ -201,8 +216,34 @@ namespace DuskFeatures.World
                 new Color(.34f, .33f, .28f)
             };
             Color color = palette[Mathf.Clamp((int)(Hash01(plotHash, 7u) * palette.Length), 0, palette.Length - 1)];
-            color *= 1.55f;
-            return Color.Lerp(color, new Color(.34f, .34f, .32f), centerFactor * .18f);
+            color *= 2.0f;
+            return Color.Lerp(color, new Color(.48f, .46f, .42f), centerFactor * .18f);
+        }
+
+        // Pitched prism roof: ridge along local X, slopes falling to ±Z eaves,
+        // triangular gables at ±X ends. baseCenter is the eave line center.
+        private static void AddGableRoof(MeshBuffer buffer, Vector3 baseCenter, float width, float depth, float roofHeight, float rotation, Color color)
+        {
+            Vector3 right = new Vector3(Mathf.Cos(rotation), 0f, Mathf.Sin(rotation));
+            Vector3 forward = new Vector3(-Mathf.Sin(rotation), 0f, Mathf.Cos(rotation));
+            Vector3 P(Vector3 local) => baseCenter + right * local.x + Vector3.up * local.y + forward * local.z;
+            float hx = width * .5f, hz = depth * .5f;
+            int start = buffer.Vertices.Count;
+            buffer.Vertices.Add(P(new Vector3(-hx, 0f, -hz))); // 0 eave -x,-z
+            buffer.Vertices.Add(P(new Vector3(hx, 0f, -hz)));  // 1 eave +x,-z
+            buffer.Vertices.Add(P(new Vector3(hx, 0f, hz)));   // 2 eave +x,+z
+            buffer.Vertices.Add(P(new Vector3(-hx, 0f, hz)));  // 3 eave -x,+z
+            buffer.Vertices.Add(P(new Vector3(-hx, roofHeight, 0f))); // 4 ridge -x
+            buffer.Vertices.Add(P(new Vector3(hx, roofHeight, 0f)));  // 5 ridge +x
+            for (int i = 0; i < 6; i++) buffer.Colors.Add(color);
+            int[] tris =
+            {
+                0, 4, 5, 0, 5, 1,   // back slope (-z eave to ridge)
+                5, 4, 3, 5, 3, 2,   // front slope (+z eave to ridge)
+                3, 4, 0,            // gable -x
+                1, 5, 2             // gable +x
+            };
+            for (int i = 0; i < tris.Length; i++) buffer.Triangles.Add(start + tris[i]);
         }
 
         private static void AddClosedBox(MeshBuffer buffer, Vector3 center, Vector3 size, float rotation, Color color)
@@ -225,11 +266,13 @@ namespace DuskFeatures.World
             buffer.Vertices.Add(center + right * half.x + forward * half.z + Vector3.up * half.y);
             buffer.Vertices.Add(center - right * half.x + forward * half.z + Vector3.up * half.y);
             for (int i = 0; i < 8; i++) buffer.Colors.Add(color);
+            // Outward winding (previous order pointed normals inward: tops lit
+            // from below and faces culled from outside).
             int[] triangles =
             {
-                0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7,
-                0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5,
-                2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7
+                0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6,
+                0, 5, 1, 0, 4, 5, 1, 6, 2, 1, 5, 6,
+                2, 7, 3, 2, 6, 7, 3, 4, 0, 3, 7, 4
             };
             for (int i = 0; i < triangles.Length; i++) buffer.Triangles.Add(start + triangles[i]);
         }

@@ -98,9 +98,16 @@ namespace DuskInfrastructure.Runtime
             Vector2 cityCenter = FindNearestCityCenter();
             if (playerTransform == null) { Debug.LogError("[DuskNext CityShot] Player missing"); yield break; }
             DuskCityLayout.TryGetDistrict(worldSeed, cityCenter.x, cityCenter.y, out DuskCityDistrict district);
-            Vector2 streetPoint = DuskCityLayout.LocalToWorld(district, new Vector2(0f, -28f));
+            Vector2 streetPoint = DuskCityLayout.LocalToWorld(district, new Vector2(0f, -8f));
             playerTransform.position = new Vector3(streetPoint.x, generator.Height(streetPoint.x, streetPoint.y) + 1.2f, streetPoint.y);
-            playerTransform.rotation = Quaternion.Euler(0f, -district.Rotation * Mathf.Rad2Deg, 0f);
+            // Face the district center so buildings flank the street in frame.
+            Vector2 toCenter = district.Center - streetPoint;
+            float yawToCenter = Mathf.Atan2(toCenter.x, toCenter.y) * Mathf.Rad2Deg;
+            playerTransform.rotation = Quaternion.Euler(0f, yawToCenter, 0f);
+            // The camera controller owns yaw each frame; set it through its API too.
+            DuskFeatures.Player.DuskNextCameraController cityView =
+                playerTransform.GetComponent<DuskFeatures.Player.DuskNextCameraController>();
+            cityView?.SetViewAngles(yawToCenter, 0f);
             // Use a repeatable 18:00 evening capture instead of a persisted world state.
             Clock = DuskGameClock.Start(1, 1080f);
             Weather = weatherSimulation.State;
@@ -111,6 +118,17 @@ namespace DuskInfrastructure.Runtime
             yield return null;
             yield return new WaitForEndOfFrame();
             Debug.Log("[DuskNext CityShot] center=" + cityCenter + " player=" + playerTransform.position + " urban=" + generator.IsUrban(cityCenter.x, cityCenter.y));
+            int buildingRenderers = 0;
+            string nearestBuilding = "<none>";
+            float nearestDist = float.MaxValue;
+            foreach (Renderer rend in FindObjectsByType<Renderer>(FindObjectsInactive.Exclude))
+            {
+                if (rend == null || (!rend.gameObject.name.Contains("Baraka") && !rend.gameObject.name.Contains("City Buildings") && !rend.gameObject.name.Contains("Village"))) continue;
+                buildingRenderers++;
+                float dist = Vector3.Distance(rend.bounds.center, playerTransform.position);
+                if (dist < nearestDist) { nearestDist = dist; nearestBuilding = rend.gameObject.name + " bounds=" + rend.bounds.size + " center=" + rend.bounds.center; }
+            }
+            Debug.Log("[DuskNext CityShot] buildingRenderers=" + buildingRenderers + " nearestDist=" + nearestDist.ToString("F1") + " nearest=" + nearestBuilding);
             string path = System.IO.Path.Combine(Application.persistentDataPath, "dusk-next", "city-verification.png");
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
             ScreenCapture.CaptureScreenshot(path);

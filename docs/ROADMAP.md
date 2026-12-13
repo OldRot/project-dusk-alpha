@@ -155,6 +155,8 @@ Web arşivi içerik katmanı (witness audio/timeline/cross-ref) ayrı iş koludu
 
 **Hazırlık (13 Ara 2026):** Vehicles/Building birleştirmesinin tasarım belgesi yazıldı: [`docs/FAZ6-VEHICLE-BUILDING-DESIGN.md`](FAZ6-VEHICLE-BUILDING-DESIGN.md) — kanonik sistem = ağ bağlantılı `Vehicle`; iş paketleri V-1..V-3 (araç), B-1..B-2 (building), P-1 (şema v4 migration). Uygulama bu sırayla yapılacak.
 
+**Görsel kalite turu 1 (13 Ara 2026, referans görselle karşılaştırmalı):** Foliage shader ambient zemini ve doku çarpanı hafifletildi, yaprak/cephe renkleri aydınlatıldı, altın saat ufuk ve sis tonları sıcaklaştırıldı, güneş diski küçültüldü, fener viewmodel'ı gerçekçi boya normalize edildi (dev top görüntüsü giderildi), kamp ateşi alevleri küçültüldü, HUD satırlarına renkli elmas ikonlar eklendi, köy evi FBX'lerinin parçalı geometrisi yerine sağlam prosedürel binalar (çatı dahil, kutu winding düzeltmesiyle) devreye alındı, şehir çekim kamerası merkeze bakacak şekilde düzeltildi. Doğrulama: EditMode 109/109 + PlayMode 31/31 PASS; spawn/şehir çekimleriyle görsel karşılaştırma yapıldı. **Kalan görsel borç:** menü canlı sahne arka planı (şu an prosedürel dégradé), köy FBX'lerinin onarımı, yol çizgi sürekliliği, gündüz açılışının referans parlaklığı.
+
 ### Faz 7 — Release engineering (P3)
 
 Sürüm şeması + changelog, Windows imzalama, kurulum paketi, prodüksiyon kanıt paketi, hata raporu akışı.

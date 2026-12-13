@@ -35,7 +35,7 @@ namespace DuskPresentation
                 // A cool counter-light preserves silhouettes and street detail after
                 // sunset without flattening the warmer directional sunlight.
                 fill.transform.rotation = Quaternion.Euler(32f, 28f, 0f);
-                fill.intensity = Mathf.Lerp(.78f, .95f, daylight);
+                fill.intensity = Mathf.Lerp(1.05f, 1.3f, daylight);
                 fill.color = Color.Lerp(new Color(.52f, .62f, .80f), new Color(.72f, .80f, .90f), daylight);
                 fill.shadows = LightShadows.None;
             }
@@ -44,7 +44,7 @@ namespace DuskPresentation
             RenderSettings.fogStartDistance = 35f;
             RenderSettings.fogEndDistance = Mathf.Clamp(state.VisibilityMeters * .82f, 45f, 3500f);
             Color nightFog = new Color(.050f, .062f, .082f);
-            Color dayFog = Color.Lerp(new Color(.30f, .36f, .40f), solar.color * .34f, daylight * .45f);
+            Color dayFog = Color.Lerp(new Color(.46f, .42f, .36f), solar.color * .5f, daylight * .65f);
             RenderSettings.fogColor = state.Kind == WeatherKind.Fog ? new Color(.34f, .35f, .34f) :
                 Color.Lerp(nightFog, dayFog, daylight);
             RenderSettings.skybox = EnsureCinematicSkybox(solar, daylight);
@@ -79,10 +79,10 @@ namespace DuskPresentation
 
             float daylight = Mathf.Clamp01(Mathf.InverseLerp(-8f, 24f, solar.elevationDegrees));
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Color.Lerp(new Color(.20f, .25f, .34f), new Color(.58f, .64f, .72f), daylight);
-            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.16f, .20f, .28f), new Color(.40f, .44f, .46f), daylight);
-            RenderSettings.ambientGroundColor = Color.Lerp(new Color(.10f, .11f, .14f), new Color(.22f, .20f, .16f), daylight);
-            RenderSettings.reflectionIntensity = Mathf.Lerp(.16f, .28f, daylight);
+            RenderSettings.ambientSkyColor = Color.Lerp(new Color(.24f, .29f, .38f), new Color(.62f, .68f, .74f), daylight);
+            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.20f, .23f, .30f), new Color(.46f, .48f, .46f), daylight);
+            RenderSettings.ambientGroundColor = Color.Lerp(new Color(.13f, .14f, .17f), new Color(.32f, .28f, .20f), daylight);
+            RenderSettings.reflectionIntensity = Mathf.Lerp(.2f, .4f, daylight);
         }
 
         private Material EnsureCinematicSkybox(DuskSolarState solar, float daylight)
@@ -101,7 +101,10 @@ namespace DuskPresentation
             }
             Material sky = runtimeSkybox;
             Color zenith = Color.Lerp(new Color(.025f, .040f, .075f), new Color(.16f, .30f, .50f), daylight);
-            Color horizon = Color.Lerp(new Color(.10f, .13f, .18f), new Color(.62f, .70f, .74f), daylight);
+            Color horizon = Color.Lerp(new Color(.10f, .13f, .18f), new Color(.58f, .66f, .70f), daylight);
+            // Golden-hour warmth: blend the horizon toward amber when the sun is low.
+            float golden = Mathf.Clamp01(1f - Mathf.Abs(solar.elevationDegrees) / 22f) * Mathf.Clamp01(daylight * 1.6f);
+            horizon = Color.Lerp(horizon, new Color(1.05f, .62f, .32f), golden * .55f);
             if (sky.HasProperty("_ZenithColor")) sky.SetColor("_ZenithColor", zenith);
             if (sky.HasProperty("_HorizonColor")) sky.SetColor("_HorizonColor", horizon);
             if (sky.HasProperty("_GroundColor")) sky.SetColor("_GroundColor", Color.Lerp(new Color(.035f, .045f, .05f), new Color(.10f, .13f, .11f), daylight));
@@ -111,10 +114,10 @@ namespace DuskPresentation
             if (sky.HasProperty("_SunIntensity")) sky.SetFloat("_SunIntensity", solar.sunDirection.y > -.03f ? Mathf.Lerp(.32f, .85f, daylight) : 0f);
             if (sky.HasProperty("_Tint")) sky.SetColor("_Tint", Color.Lerp(new Color(.45f, .53f, .68f), new Color(.62f, .66f, .70f), daylight));
             if (sky.HasProperty("_AtmosphereThickness")) sky.SetFloat("_AtmosphereThickness", 1.05f);
-            if (sky.HasProperty("_Exposure")) sky.SetFloat("_Exposure", .90f);
-            if (sky.HasProperty("_SunSize")) sky.SetFloat("_SunSize", .025f);
+            if (sky.HasProperty("_Exposure")) sky.SetFloat("_Exposure", 1.0f);
+            if (sky.HasProperty("_SunSize")) sky.SetFloat("_SunSize", .014f);
             if (sky.HasProperty("_SunSizeConvergence")) sky.SetFloat("_SunSizeConvergence", 5f);
-            if (sky.HasProperty("_SunBrightness")) sky.SetFloat("_SunBrightness", 1.1f);
+            if (sky.HasProperty("_SunBrightness")) sky.SetFloat("_SunBrightness", 1.25f);
             return sky;
         }
 

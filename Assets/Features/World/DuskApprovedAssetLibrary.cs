@@ -173,6 +173,9 @@ namespace DuskFeatures.World
             // Runtime combining uses the raw mesh, so apply that deterministic importer
             // correction to the vertices as well. Do not infer orientation from bounds:
             // broad crowns are legitimately wider than they are tall.
+            // Village houses are exported Y-up (unlike the Z-up trees): applying
+            // the +90 correction to them shards the geometry (verified visually
+            // 2026-12-13). They keep identity correction + double-sided materials.
             bool canonicalVerticalAxisZ = resourcePath == TreeResourcePath || resourcePath == PineResourcePath;
             // Both approved tree FBXs are Blender Z-up exports; apply the same
             // deterministic Unity importer correction so crowns point upward.
@@ -259,7 +262,7 @@ namespace DuskFeatures.World
 
                 if (isFoliage)
                 {
-                    Color leaf = new Color(.18f, .30f, .12f, 1f);
+                    Color leaf = new Color(.27f, .44f, .19f, 1f);
                     if (result[i].HasProperty("_BaseColor")) result[i].SetColor("_BaseColor", leaf);
                     if (result[i].HasProperty("_Color")) result[i].SetColor("_Color", leaf);
                     if (result[i].HasProperty("_WindStrength")) result[i].SetFloat("_WindStrength", .18f);
@@ -282,6 +285,10 @@ namespace DuskFeatures.World
                     }
                     if (result[i].HasProperty("_Smoothness")) result[i].SetFloat("_Smoothness", .18f);
                     if (result[i].HasProperty("_Metallic")) result[i].SetFloat("_Metallic", .02f);
+                    // Blender-exported village meshes can carry inward winding after
+                    // the axis correction; double-sided rendering keeps walls visible
+                    // from outside regardless (buildings were invisible otherwise).
+                    if (result[i].HasProperty("_Cull")) result[i].SetFloat("_Cull", 0f);
                 }
             }
             return result;

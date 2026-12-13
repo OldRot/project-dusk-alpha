@@ -47,17 +47,10 @@ namespace DuskFeatures.Player
             lensMaterial = CreateMaterial("Flashlight lens", new Color(.72f, .76f, .78f), Color.black, .8f);
 
             GameObject body = Primitive(PrimitiveType.Cylinder, "Flashlight Body", bodyMaterial);
-            Mesh flashlightMesh = Resources.Load<Mesh>("DuskCityAssets/Flashlight");
-            if (flashlightMesh != null)
-            {
-                body.GetComponent<MeshFilter>().sharedMesh = flashlightMesh;
-                body.transform.localScale = Vector3.one * 3.0f;
-            }
-            else
-            {
-                body.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                body.transform.localScale = new Vector3(.07f, .15f, .07f);
-            }
+            // Always the controlled primitive body: the city-asset flashlight mesh
+            // has unpredictable unit scale and rendered as a screen-filling cannon.
+            body.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            body.transform.localScale = new Vector3(.042f, .09f, .042f);
 
             GameObject head = Primitive(PrimitiveType.Cylinder, "Flashlight Head", bodyMaterial);
             head.transform.localPosition = new Vector3(0f, 0f, .10f);
@@ -111,7 +104,7 @@ namespace DuskFeatures.Player
             if (view == null) view = GetComponent<DuskFeatures.Player.DuskNextCameraController>();
             Transform camera = transform.Find("Camera");
             if (camera == null) return;
-            Vector3 position = camera.position + camera.right * .22f - camera.up * .18f + camera.forward * .42f;
+            Vector3 position = camera.position + camera.right * .27f - camera.up * .24f + camera.forward * .55f;
             Quaternion rotation = Quaternion.LookRotation(camera.forward, camera.up);
             flashlightRig.SetPositionAndRotation(position, rotation);
         }

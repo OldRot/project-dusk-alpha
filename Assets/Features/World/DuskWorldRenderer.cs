@@ -346,8 +346,10 @@ namespace DuskFeatures.World
             else
             {
                 int chunkDistance = Mathf.Max(Mathf.Abs(cx - currentChunkX), Mathf.Abs(cz - currentChunkZ));
-                DuskCityBuilder.Build(activeChunkRoot, generator, cx, cz, detailMaterial,
-                    SelectVillage(chunkDistance).IsValid ? null : approvedBuilding, SelectVillage(chunkDistance));
+                // FBX village houses extract as disconnected shards (walls lost in
+                // combining); procedural solid buildings are used until that path
+                // is repaired (see FAZ6 design doc). Approved trees/pines unaffected.
+                DuskCityBuilder.Build(activeChunkRoot, generator, cx, cz, detailMaterial, null, null);
                 chunks[activeChunkKey] = activeChunkRoot;
                 pending.Remove(activeChunkKey);
                 activeChunkRoot = null;

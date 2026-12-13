@@ -72,7 +72,7 @@ Shader "DuskNext/FoliageWind"
                 output.color = input.color;
                 output.shadowCoord = TransformWorldToShadowCoord(displaced);
                 output.fogFactor = ComputeFogFactor(output.positionCS.z);
-                output.crownAO = lerp(0.72h, 1.08h, (half)heightMask);
+                output.crownAO = lerp(0.92h, 1.22h, (half)heightMask);
                 output.uv = input.uv * _BaseMap_ST.xy + _BaseMap_ST.zw;
                 return output;
             }
@@ -93,13 +93,17 @@ Shader "DuskNext/FoliageWind"
                 // Soft rim sheen on outer foliage silhouettes
                 half rim = pow(1.0h - saturate(abs(dot(normal, viewDir))), 3.0h) * 0.25h;
 
-                half3 ambient = max(SampleSH(normal), half3(.44h, .50h, .42h)) * input.crownAO;
+                half3 ambient = max(SampleSH(normal), half3(.58h, .62h, .52h)) * input.crownAO;
                 // The approved tree/pine meshes carry no vertex color stream (Unity then
                 // feeds COLOR as black), while procedural grass does. Treat an all-black
                 // vertex color as "unset" so tree crowns keep the material base color.
                 half vertexSum = input.color.r + input.color.g + input.color.b;
                 half3 vertexTint = vertexSum > 0.003h ? input.color.rgb : half3(1.0h, 1.0h, 1.0h);
-                half3 mapColor = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
+                half3 sampledMap = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
+                // Realism foliage textures are dark leaf photos; multiplying them
+                // fully by the base color crushes crowns to black in shadow.
+                // Blend toward white so texture only adds variation.
+                half3 mapColor = lerp(half3(1.0h, 1.0h, 1.0h), sampledMap, 0.35h);
                 half3 albedo = vertexTint * _BaseColor.rgb * mapColor *
                     lerp(1.0h, 0.74h, (half)_Wetness);
                 half wetSheen = (half)_Wetness * pow(1.0h - saturate(dot(normal, viewDir)), 3.0h) * 0.18h;

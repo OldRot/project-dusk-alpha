@@ -49,7 +49,10 @@ namespace DuskFeatures.World
                             ? random.NextFloat() < .68f
                             : stand > .48f && random.NextFloat() < .42f;
                         float treeScale = random.Range(2.8f, 4.6f);
-                        var selectedTree = conifer && approvedPine != null ? approvedPine : approvedTree;
+                        // Approved broadleaf FBX crowns render near-black (dark leaf
+                        // texture x shadowed normals) and read as solid diamonds at
+                        // close range; procedural broadleaf matches the pine styling.
+                        var selectedTree = conifer ? approvedPine : null;
                         var instances = conifer && approvedPine != null ? approvedPineInstances : approvedTreeInstances;
                         if (selectedTree != null && useApprovedTree && instances.Count < 96)
                         {
@@ -174,12 +177,12 @@ namespace DuskFeatures.World
 
         private static void AddTree(List<Vector3> v, List<Color> c, List<int> t, float x, float y, float z, float size, BiomeKind biome, bool conifer, DuskRandom random)
         {
-            Color leaf = biome == BiomeKind.Highlands ? new Color(.06f, .14f, .06f) :
-                biome == BiomeKind.Forest ? new Color(.05f, .15f, .05f) : new Color(.08f, .16f, .05f);
+            Color leaf = biome == BiomeKind.Highlands ? new Color(.19f, .36f, .14f) :
+                biome == BiomeKind.Forest ? new Color(.20f, .40f, .15f) : new Color(.24f, .42f, .15f);
             Color bark = new Color(.25f, .16f, .085f);
             float leanX = random.Range(-.12f, .12f) * size;
             float leanZ = random.Range(-.12f, .12f) * size;
-            float trunkHeight = (conifer ? 3.7f : 3.15f) * size;
+            float trunkHeight = (conifer ? 3.7f : 2.3f) * size;
             AddTaperedTrunk(v, c, t, new Vector3(x, y, z), new Vector3(x + leanX, y + trunkHeight, z + leanZ), .22f * size, .09f * size, bark);
             if (conifer)
             {
@@ -197,7 +200,7 @@ namespace DuskFeatures.World
                     AddCylinderBetween(v, c, t, start, end, .085f * size, bark, 5);
                     AddCanopyCluster(v, c, t, end, 1.15f * size, .85f * size, leaf * random.Range(.88f, 1.16f), 6, 2);
                 }
-                AddCanopyCluster(v, c, t, new Vector3(x + leanX, y + trunkHeight, z + leanZ), 1.35f * size, .95f * size, leaf * 1.08f, 7, 3);
+                AddCanopyCluster(v, c, t, new Vector3(x + leanX, y + trunkHeight, z + leanZ), 1.05f * size, 1.45f * size, leaf * 1.08f, 7, 4);
             }
         }
 
@@ -250,7 +253,9 @@ namespace DuskFeatures.World
                 int next = (side + 1) % sides;
                 int a = start + ring * sides + side, b = start + ring * sides + next;
                 int d = start + (ring + 1) * sides + side, e = start + (ring + 1) * sides + next;
-                t.Add(a); t.Add(d); t.Add(b); t.Add(b); t.Add(d); t.Add(e);
+                // Outward winding: previous (a,d,b) pointed normals inward/down,
+                // which made every canopy top render black at dusk.
+                t.Add(a); t.Add(b); t.Add(d); t.Add(b); t.Add(e); t.Add(d);
             }
         }
         private static void AddRock(List<Vector3> v, List<Color> c, List<int> t, float x, float y, float z, float size)
