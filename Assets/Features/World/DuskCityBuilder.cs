@@ -17,6 +17,9 @@ namespace DuskFeatures.World
             public readonly List<int> Triangles = new List<int>();
         }
 
+        private const float FoundationLift = 1.1f; // wall base above the highest footprint corner
+        private const float FoundationSink = .8f;  // skirt below the lowest footprint corner
+
         public static int Build(Transform parent, DuskWorldGenerator generator, int cx, int cz, Material material,
             DuskApprovedAssetLibrary.ApprovedMesh approvedBuilding = null, DuskVillageBuildingSet village = null)
         {
@@ -101,15 +104,14 @@ namespace DuskFeatures.World
                     // Assign each building to exactly one chunk by its center.
                     // Geometry may cross a chunk seam, but it is never duplicated.
                     if (world.x < minX || world.x >= minX + 128f || world.y < minZ || world.y >= minZ + 128f) continue;
-                    float ground = generator.Height(world.x, world.y);
                     Vector2 local = new Vector2(world.x - minX, world.y - minZ);
-                    if (BuildBuilding(parent, district, world, local, ground, plotHash, visuals, collision, approvedBuilding, approvedInstances,
+                    if (BuildBuilding(parent, generator, district, world, local, plotHash, visuals, collision, approvedBuilding, approvedInstances,
                         village, villageInstances)) buildingCount++;
                 }
             }
         }
 
-        private static bool BuildBuilding(Transform parent, in DuskCityDistrict district, Vector2 world, Vector2 local, float ground, uint plotHash, MeshBuffer visuals, MeshBuffer collision,
+        private static bool BuildBuilding(Transform parent, DuskWorldGenerator generator, in DuskCityDistrict district, Vector2 world, Vector2 local, uint plotHash, MeshBuffer visuals, MeshBuffer collision,
             DuskApprovedAssetLibrary.ApprovedMesh approvedBuilding, List<Matrix4x4> approvedInstances,
             DuskVillageBuildingSet village = null, Dictionary<DuskApprovedAssetLibrary.ApprovedMesh, List<Matrix4x4>> villageInstances = null)
         {
@@ -126,8 +128,14 @@ namespace DuskFeatures.World
             float depth = Mathf.Lerp(12f, 23f, Hash01(plotHash, 5u));
             float rotation = district.Rotation + (Hash01(plotHash, 6u) - .5f) * .14f;
             float height = floors * floorHeight;
-            float foundationHeight = 1.6f;
-            Vector3 center = new Vector3(local.x, ground + foundationHeight * .5f + height * .5f, local.y);
+            // Slope-aware base: the floor sits at the highest footprint corner and
+            // the foundation skirt reaches below the lowest corner. On a hill the
+            // building no longer floats on one side or sinks on the other.
+            FootprintRange(generator, world, width, depth, rotation, out float lowestCorner, out float highestCorner);
+            float floorLevel = highestCorner + FoundationLift;
+            float foundationBottom = lowestCorner - FoundationSink;
+            float foundationHeight = floorLevel - foundationBottom;
+            Vector3 center = new Vector3(local.x, floorLevel + height * .5f, local.y);
             Color facade = FacadeColor(plotHash, centerFactor);
             Color roof = Color.Lerp(facade, new Color(.48f, .205f, .105f), .72f);
 
@@ -136,7 +144,7 @@ namespace DuskFeatures.World
                 int variant = (int)(plotHash % (uint)village.Visuals.Count);
                 var asset = village.Visuals[variant];
                 float uniformScale = Mathf.Lerp(.92f, 1.32f, Hash01(plotHash, 11u));
-                Matrix4x4 placement = Matrix4x4.TRS(new Vector3(local.x, ground + .025f, local.y),
+                Matrix4x4 placement = Matrix4x4.TRS(new Vector3(local.x, highestCorner + .025f, local.y),
                     Quaternion.Euler(0f, -rotation * Mathf.Rad2Deg, 0f), Vector3.one * uniformScale);
                 if (!villageInstances.TryGetValue(asset, out var instances))
                 {
@@ -148,7 +156,7 @@ namespace DuskFeatures.World
                 return true;
             }
 
-            AddClosedBox(collision, new Vector3(local.x, ground + foundationHeight * .5f + height * .5f, local.y), new Vector3(width, height + foundationHeight, depth), rotation, Color.white);
+            AddClosedBox(collision, new Vector3(local.x, floorLevel + (height - foundationHeight) * .5f, local.y), new Vector3(width, height + foundationHeight, depth), rotation, Color.white);
             if (approvedBuilding != null)
             {
                 Vector3 scale = new Vector3(
@@ -156,26 +164,26 @@ namespace DuskFeatures.World
                     (height + foundationHeight) / Mathf.Max(.01f, approvedBuilding.Size.y),
                     depth / Mathf.Max(.01f, approvedBuilding.Size.z));
                 approvedInstances.Add(Matrix4x4.TRS(
-                    new Vector3(local.x, ground, local.y), Quaternion.Euler(0f, -rotation * Mathf.Rad2Deg, 0f), scale));
+                    new Vector3(local.x, foundationBottom, local.y), Quaternion.Euler(0f, -rotation * Mathf.Rad2Deg, 0f), scale));
                 return true;
             }
 
-            AddClosedBox(visuals, new Vector3(local.x, ground + foundationHeight * .5f - .5f, local.y), new Vector3(width + .35f, foundationHeight, depth + .35f), rotation, new Color(.19f, .18f, .16f));
+            AddClosedBox(visuals, new Vector3(local.x, (foundationBottom + floorLevel) * .5f, local.y), new Vector3(width + .35f, foundationHeight, depth + .35f), rotation, new Color(.19f, .18f, .16f));
             AddClosedBox(visuals, center, new Vector3(width, height, depth), rotation, facade);
             float roofHeight = Mathf.Clamp(depth * .38f, 1.2f, 2.8f);
-            AddGableRoof(visuals, new Vector3(local.x, ground + foundationHeight + height, local.y),
+            AddGableRoof(visuals, new Vector3(local.x, floorLevel + height, local.y),
                 width + .7f, depth + .7f, roofHeight, rotation, roof);
             // chimney on the ridge (offset along local x)
             Vector2 chimneyLocal = new Vector2(local.x + Mathf.Cos(rotation) * width * .26f,
                 local.y + Mathf.Sin(rotation) * width * .26f);
-            AddBox(visuals, new Vector3(chimneyLocal.x, ground + foundationHeight + height + roofHeight * .72f, chimneyLocal.y),
+            AddBox(visuals, new Vector3(chimneyLocal.x, floorLevel + height + roofHeight * .72f, chimneyLocal.y),
                 new Vector3(.55f, 1.5f, .55f), rotation, new Color(.32f, .26f, .22f));
             // Window bands are deliberately visual-only. The collision shell has
             // no openings, therefore a player cannot enter a building.
             int windowRows = Mathf.Max(1, Mathf.RoundToInt(floors - 1f));
             for (int row = 0; row < windowRows; row++)
             {
-                float y = ground + floorHeight * (row + .72f);
+                float y = floorLevel + floorHeight * (row + .72f);
                 AddWindowBand(visuals, new Vector3(local.x, y, local.y), width, depth, rotation, plotHash, row);
             }
             // A restrained timber balcony is common on upper floors of Turkish
@@ -183,7 +191,7 @@ namespace DuskFeatures.World
             // collision shell.
             if (floors >= 3f && Hash01(plotHash, 13u) < .58f)
             {
-                float balconyY = ground + floorHeight * (floors - 1.42f);
+                float balconyY = floorLevel + floorHeight * (floors - 1.42f);
                 float balconyWidth = width * .58f;
                 Vector3 balconyCenter = RotateOffset(new Vector3(local.x, balconyY, local.y),
                     new Vector3(0f, 0f, -depth * .5f - .58f), rotation);
@@ -203,13 +211,33 @@ namespace DuskFeatures.World
             }
 
             // Door on the front face (+ porch roof above it).
-            Vector3 doorCenter = RotateOffset(new Vector3(local.x, ground + 1.15f, local.y),
+            Vector3 doorCenter = RotateOffset(new Vector3(local.x, floorLevel + 1.15f, local.y),
                 new Vector3(0f, 0f, -depth * .5f - .04f), rotation);
             AddBox(visuals, doorCenter, new Vector3(1.8f, 2.3f, .14f), rotation, new Color(.16f, .10f, .06f));
-            Vector3 porchBase = RotateOffset(new Vector3(local.x, ground + 2.35f, local.y),
+            Vector3 porchBase = RotateOffset(new Vector3(local.x, floorLevel + 2.35f, local.y),
                 new Vector3(0f, 0f, -depth * .5f - .55f), rotation);
             AddGableRoof(visuals, porchBase, 2.6f, 1.3f, .55f, rotation + Mathf.PI * .5f, roof);
             return true;
+        }
+
+        /// <summary>Samples the terrain at the four footprint corners and the center.</summary>
+        private static void FootprintRange(DuskWorldGenerator generator, Vector2 world, float width, float depth, float rotation, out float lowest, out float highest)
+        {
+            float sin = Mathf.Sin(rotation);
+            float cos = Mathf.Cos(rotation);
+            lowest = generator.Height(world.x, world.y);
+            highest = lowest;
+            for (int sx = -1; sx <= 1; sx += 2)
+            for (int sz = -1; sz <= 1; sz += 2)
+            {
+                float ox = sx * width * .5f;
+                float oz = sz * depth * .5f;
+                float wx = world.x + ox * cos - oz * sin;
+                float wz = world.y + ox * sin + oz * cos;
+                float h = generator.Height(wx, wz);
+                if (h < lowest) lowest = h;
+                if (h > highest) highest = h;
+            }
         }
 
         private static void AddWindowBand(MeshBuffer buffer, Vector3 center, float width, float depth, float rotation, uint plotHash, int row)
